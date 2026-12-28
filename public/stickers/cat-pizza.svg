@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <rect width="200" height="200" rx="32" fill="#FFFBEB"/>
+  <!-- Sparkles -->
+  <path d="M100 22 l2.5 5.5 5.5 1.5 -4.5 3.5 1.5 5.5 -5-3 -5 3 1.5-5.5 -4.5-3.5 5.5-1.5z" fill="#F59E0B"/>
+  <path d="M36 32 c-3-5-10-2-8 4 c2 4 8 8 8 8 s6-4 8-8 c2-6-5-9-8-4z" fill="#F43F5E"/>
+
+  <!-- Left Gray Cat -->
+  <g stroke="#3A2A27" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M22 86 C20 56 42 44 58 52 C74 44 92 56 90 86 C92 120 84 146 56 146 C28 146 20 120 22 86 Z" fill="#C9BEB9"/>
+    <path d="M26 66 L26 42 L46 54" fill="#C9BEB9"/>
+    <path d="M70 54 L90 42 L86 66" fill="#C9BEB9"/>
+  </g>
+  <path d="M50 54 L49 64 M58 52 L58 64 M66 54 L67 64" stroke="#8C7E79" stroke-width="4" stroke-linecap="round"/>
+  <path d="M38 86 Q44 80 50 86 M64 86 Q70 80 76 86" fill="none" stroke="#3A2A27" stroke-width="4" stroke-linecap="round"/>
+  <ellipse cx="34" cy="96" rx="7.5" ry="5" fill="#F9A8B8"/>
+  <ellipse cx="78" cy="96" rx="7.5" ry="5" fill="#F9A8B8"/>
+  <path d="M50 94 Q56 104 62 94 Z" fill="#F43F5E" stroke="#3A2A27" stroke-width="2.5"/>
+
+  <!-- Right White Cat -->
+  <g stroke="#3A2A27" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M110 86 C108 56 126 44 142 52 C158 44 180 56 178 86 C180 120 172 146 144 146 C116 146 108 120 110 86 Z" fill="#FFFFFF"/>
+    <path d="M114 66 L110 42 L130 54" fill="#FFFFFF"/>
+    <path d="M154 54 L174 42 L174 66" fill="#FFFFFF"/>
+  </g>
+  <path d="M124 86 Q130 80 136 86 M150 86 Q156 80 162 86" fill="none" stroke="#3A2A27" stroke-width="4" stroke-linecap="round"/>
+  <ellipse cx="122" cy="96" rx="7.5" ry="5" fill="#F9A8B8"/>
+  <ellipse cx="166" cy="96" rx="7.5" ry="5" fill="#F9A8B8"/>
+  <path d="M138 94 Q144 104 150 94 Z" fill="#F43F5E" stroke="#3A2A27" stroke-width="2.5"/>
+
+  <!-- Giant Cheesy Pizza Slice in the middle -->
+  <g stroke="#3A2A27" stroke-width="4" stroke-linejoin="round">
+    <path d="M100 104 L144 166 Q100 184 56 166 Z" fill="#FDE047"/>
+    <path d="M54 164 Q100 186 146 164 Q148 176 140 178 Q100 194 60 178 Q52 176 54 164 Z" fill="#D97706"/>
+    <!-- Pepperoni -->
+    <circle cx="100" cy="134" r="7" fill="#E11D48" stroke-width="2.5"/>
+    <circle cx="84" cy="154" r="6.5" fill="#E11D48" stroke-width="2.5"/>
+    <circle cx="116" cy="154" r="6.5" fill="#E11D48" stroke-width="2.5"/>
+    <circle cx="100" cy="158" r="4" fill="#10B981" stroke="none"/>
+  </g>
+  <!-- Paws holding pizza -->
+  <ellipse cx="68" cy="144" rx="11" ry="8" fill="#C9BEB9" stroke="#3A2A27" stroke-width="4"/>
+  <ellipse cx="132" cy="144" rx="11" ry="8" fill="#FFFFFF" stroke="#3A2A27" stroke-width="4"/>
+</svg>

@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <rect width="200" height="200" rx="32" fill="#ECFEFF"/>
+  <!-- Sparkles -->
+  <circle cx="34" cy="40" r="5" fill="#F472B6"/>
+  <circle cx="168" cy="36" r="5" fill="#38BDF8"/>
+  <path d="M158 64 l2.5 5 5.5 1 -4 4 1 5.5 -5-2.8 -5 2.8 1-5.5 -4-4 5.5-1z" fill="#FBBF24"/>
+
+  <!-- White Mochi Cat licking giant ice cream -->
+  <g stroke="#3A2A27" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M30 88 C28 52 56 42 78 50 C100 42 126 54 124 88 C126 132 116 172 78 172 C40 172 28 132 30 88 Z" fill="#FFFFFF"/>
+    <path d="M36 66 L36 38 L60 52" fill="#FFFFFF"/>
+    <path d="M96 52 L118 38 L118 66" fill="#FFFFFF"/>
+  </g>
+  <path d="M52 88 Q59 80 66 88 M88 88 Q95 80 102 88" fill="none" stroke="#3A2A27" stroke-width="4" stroke-linecap="round"/>
+  <ellipse cx="48" cy="100" rx="9" ry="5.5" fill="#F9A8B8"/>
+  <ellipse cx="106" cy="100" rx="9" ry="5.5" fill="#F9A8B8"/>
+  <!-- Cute pink tongue licking -->
+  <path d="M84 104 Q102 106 106 116 Q96 124 84 114 Z" fill="#FB7185" stroke="#3A2A27" stroke-width="3"/>
+
+  <!-- Giant Double Scoop Ice Cream Cone -->
+  <g stroke="#3A2A27" stroke-width="4" stroke-linejoin="round">
+    <!-- Cone -->
+    <path d="M116 124 L164 124 L140 182 Z" fill="#F59E0B"/>
+    <path d="M126 144 L154 144 M132 162 L148 162" stroke="#B45309" stroke-width="2.5"/>
+    <!-- Mint scoop -->
+    <circle cx="140" cy="112" r="24" fill="#6EE7B7"/>
+    <!-- Strawberry scoop on top -->
+    <circle cx="140" cy="82" r="22" fill="#F9A8D4"/>
+    <!-- Cherry -->
+    <circle cx="140" cy="58" r="7.5" fill="#E11D48"/>
+  </g>
+  <!-- Cute paw holding cone -->
+  <ellipse cx="116" cy="146" rx="13" ry="10" fill="#FFFFFF" stroke="#3A2A27" stroke-width="4"/>
+</svg>

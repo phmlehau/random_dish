@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <rect width="200" height="200" rx="32" fill="#FFF1F2"/>
+  <!-- Floating little hearts -->
+  <path d="M32 42 c-4-6-13-2-10 5 c2 5 10 10 10 10 s8-5 10-10 c3-7-6-11-10-5z" fill="#F43F5E"/>
+  <path d="M168 38 c-4-6-13-2-10 5 c2 5 10 10 10 10 s8-5 10-10 c3-7-6-11-10-5z" fill="#FB7185"/>
+  <path d="M100 22 l2.5 5 5.5 1 -4 4 1 5.5 -5-2.8 -5 2.8 1-5.5 -4-4 5.5-1z" fill="#FBBF24"/>
+
+  <!-- Chubby Round Tabby Cat -->
+  <g stroke="#3A2A27" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M46 66 L54 28 L82 48" fill="#B5A89F"/>
+    <path d="M154 66 L146 28 L118 48" fill="#B5A89F"/>
+    <path d="M36 122 C34 72 60 44 100 44 C140 44 166 72 164 122 C164 162 142 184 100 184 C58 184 36 162 36 122 Z" fill="#FFFFFF"/>
+    <path d="M40 94 C44 62 66 44 100 44 C134 44 156 62 160 94 C144 82 124 78 100 78 C76 78 56 82 40 94 Z" fill="#B5A89F"/>
+  </g>
+  <path d="M88 46 L86 60 M100 44 L100 60 M112 46 L114 60" stroke="#5C4E47" stroke-width="5" stroke-linecap="round"/>
+
+  <!-- Giant Glowing Heart Eyes -->
+  <path d="M74 90 c-6-12-22-4-17 10 c4 10 17 18 17 18 s13-8 17-18 c5-14-11-22-17-10z" fill="#F43F5E" stroke="#3A2A27" stroke-width="3"/>
+  <path d="M126 90 c-6-12-22-4-17 10 c4 10 17 18 17 18 s13-8 17-18 c5-14-11-22-17-10z" fill="#F43F5E" stroke="#3A2A27" stroke-width="3"/>
+  <circle cx="67" cy="95" r="3.5" fill="#FFFFFF"/>
+  <circle cx="119" cy="95" r="3.5" fill="#FFFFFF"/>
+
+  <!-- Big Blush Cheeks -->
+  <ellipse cx="48" cy="122" rx="13" ry="8" fill="#F472B6" opacity="0.7"/>
+  <ellipse cx="152" cy="122" rx="13" ry="8" fill="#F472B6" opacity="0.7"/>
+
+  <!-- Happy w-smile -->
+  <path d="M88 124 Q94 134 100 124 Q106 134 112 124" fill="none" stroke="#3A2A27" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- Paws pressed to cheeks in awe -->
+  <ellipse cx="62" cy="146" rx="14" ry="12" fill="#FFFFFF" stroke="#3A2A27" stroke-width="4"/>
+  <ellipse cx="138" cy="146" rx="14" ry="12" fill="#FFFFFF" stroke="#3A2A27" stroke-width="4"/>
+</svg>

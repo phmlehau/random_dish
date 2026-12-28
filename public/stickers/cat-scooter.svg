@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <rect width="200" height="200" rx="32" fill="#FFF7ED"/>
+  <!-- Speed lines & hearts zooming -->
+  <path d="M18 130 L42 130 M12 144 L36 144 M24 158 L46 158" stroke="#FB923C" stroke-width="4" stroke-linecap="round"/>
+  <path d="M36 52 c-3-5-10-2-8 4 c2 4 8 8 8 8 s6-4 8-8 c2-6-5-9-8-4z" fill="#F43F5E"/>
+  <path d="M164 38 c-3-5-10-2-8 4 c2 4 8 8 8 8 s6-4 8-8 c2-6-5-9-8-4z" fill="#FB7185"/>
+
+  <!-- White Cat Passenger Hugging Behind -->
+  <g stroke="#3A2A27" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M46 86 C44 62 60 54 74 60 C86 54 100 62 98 86 C100 108 92 122 72 122 C52 122 44 108 46 86 Z" fill="#FFFFFF"/>
+    <path d="M50 70 L50 52 L64 60" fill="#FFFFFF"/>
+    <path d="M84 60 L96 52 L96 70" fill="#FFFFFF"/>
+  </g>
+  <path d="M60 84 Q65 78 70 84 M78 84 Q83 78 88 84" fill="none" stroke="#3A2A27" stroke-width="3.5" stroke-linecap="round"/>
+  <ellipse cx="58" cy="92" rx="6" ry="4" fill="#F9A8B8"/>
+  <ellipse cx="88" cy="92" rx="6" ry="4" fill="#F9A8B8"/>
+
+  <!-- Gray Cat Driver in front -->
+  <g stroke="#3A2A27" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M90 80 C88 54 106 46 120 52 C134 46 150 56 148 82 C150 106 142 122 120 122 C96 122 88 106 90 80 Z" fill="#C9BEB9"/>
+    <path d="M94 64 L94 44 L110 54" fill="#C9BEB9"/>
+    <path d="M130 54 L144 44 L144 64" fill="#C9BEB9"/>
+  </g>
+  <path d="M112 52 L111 62 M120 50 L120 62 M128 52 L129 62" stroke="#8C7E79" stroke-width="3.5" stroke-linecap="round"/>
+  <circle cx="110" cy="80" r="4.5" fill="#2A1D1B"/>
+  <circle cx="132" cy="80" r="4.5" fill="#2A1D1B"/>
+  <ellipse cx="104" cy="90" rx="6.5" ry="4" fill="#F9A8B8"/>
+  <ellipse cx="136" cy="90" rx="6.5" ry="4" fill="#F9A8B8"/>
+  <path d="M116 88 Q121 94 126 88" fill="none" stroke="#3A2A27" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- Cute Pink Scooter -->
+  <g stroke="#3A2A27" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Wheels -->
+    <circle cx="68" cy="162" r="18" fill="#334155"/>
+    <circle cx="68" cy="162" r="7" fill="#E2E8F0"/>
+    <circle cx="152" cy="162" r="18" fill="#334155"/>
+    <circle cx="152" cy="162" r="7" fill="#E2E8F0"/>
+    <!-- Body -->
+    <path d="M48 144 C48 122 72 118 96 124 L132 124 L142 96 L156 96 L168 154 L48 154 Z" fill="#FB7185"/>
+    <!-- Seat -->
+    <rect x="52" y="114" width="60" height="12" rx="6" fill="#78350F"/>
+    <!-- Headlight -->
+    <circle cx="158" cy="108" r="8" fill="#FDE047"/>
+  </g>
+</svg>

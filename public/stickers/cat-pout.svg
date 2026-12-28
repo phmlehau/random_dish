@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <rect width="200" height="200" rx="32" fill="#FFE4E6"/>
+  <!-- Little cartoon anger/pout mark -->
+  <g stroke="#E11D48" stroke-width="4" stroke-linecap="round" fill="none">
+    <path d="M156 36 Q162 42 168 36"/>
+    <path d="M156 50 Q162 44 168 50"/>
+    <path d="M154 38 Q160 43 154 48"/>
+    <path d="M170 38 Q164 43 170 48"/>
+  </g>
+
+  <!-- Sulky Pouting Chubby Cat -->
+  <g stroke="#3A2A27" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M48 66 L54 30 L84 50" fill="#B5A89F"/>
+    <path d="M152 66 L146 30 L116 50" fill="#B5A89F"/>
+    <path d="M36 124 C34 74 60 46 100 46 C140 46 166 74 164 124 C164 162 142 184 100 184 C58 184 36 162 36 124 Z" fill="#FFFFFF"/>
+    <path d="M42 92 C46 62 66 46 100 46 C134 46 154 62 158 92 C142 80 122 76 100 76 C78 76 58 80 42 92 Z" fill="#B5A89F"/>
+  </g>
+  <path d="M88 48 L86 62 M100 46 L100 62 M112 48 L114 62" stroke="#5C4E47" stroke-width="5" stroke-linecap="round"/>
+
+  <!-- Furrowed angry-cute eyebrows & eyes -->
+  <path d="M58 84 L84 94" stroke="#3A2A27" stroke-width="5" stroke-linecap="round"/>
+  <path d="M142 84 L116 94" stroke="#3A2A27" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="72" cy="100" r="8" fill="#2A1D1B"/>
+  <circle cx="128" cy="100" r="8" fill="#2A1D1B"/>
+  <circle cx="75" cy="97" r="3" fill="#FFFFFF"/>
+  <circle cx="131" cy="97" r="3" fill="#FFFFFF"/>
+
+  <!-- Puffed red pouty cheeks -->
+  <circle cx="52" cy="116" r="14" fill="#FB7185" opacity="0.72"/>
+  <circle cx="148" cy="116" r="14" fill="#FB7185" opacity="0.72"/>
+
+  <!-- Pouty zig-zag / upside down mouth -->
+  <path d="M88 122 Q100 112 112 122" fill="none" stroke="#3A2A27" stroke-width="4.5" stroke-linecap="round"/>
+
+  <!-- Crossed grumpy paws -->
+  <g stroke="#3A2A27" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="#FFFFFF">
+    <path d="M58 144 C72 138 92 144 106 156 C92 166 70 164 56 154 Z"/>
+    <path d="M142 144 C128 138 108 144 94 156 C108 166 130 164 144 154 Z"/>
+  </g>
+</svg>

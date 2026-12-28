@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <rect width="200" height="200" rx="32" fill="#FFF7ED"/>
+  <!-- Celebration Hearts & Stars -->
+  <path d="M100 24 c-5-8-16-3-12 7 c3 6 12 13 12 13 s9-7 12-13 c4-10-7-15-12-7z" fill="#F43F5E"/>
+  <path d="M36 40 l3 7 7 2 -6 4 2 7 -6-4 -6 4 2-7 -6-4 7-2z" fill="#FBBF24"/>
+  <path d="M164 40 l3 7 7 2 -6 4 2 7 -6-4 -6 4 2-7 -6-4 7-2z" fill="#A855F7"/>
+  <circle cx="62" cy="30" r="4.5" fill="#34D399"/>
+  <circle cx="138" cy="30" r="4.5" fill="#38BDF8"/>
+
+  <!-- Left Cat Jumping Happily -->
+  <g stroke="#3A2A27" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" transform="rotate(-8 62 120)">
+    <path d="M32 92 C30 62 50 52 64 58 C78 52 96 62 94 92 C96 124 88 158 64 158 C38 158 30 124 32 92 Z" fill="#C9BEB9"/>
+    <path d="M36 72 L34 48 L52 60" fill="#C9BEB9"/>
+    <path d="M74 60 L92 48 L90 72" fill="#C9BEB9"/>
+    <!-- Raised excited paws -->
+    <path d="M34 114 C20 100 18 86 28 84 C36 84 42 96 42 106" fill="#C9BEB9"/>
+    <path d="M92 114 C104 100 106 86 96 84 C88 84 84 96 84 106" fill="#C9BEB9"/>
+  </g>
+  <path d="M54 62 L52 72 M62 60 L62 72 M70 62 L72 72" stroke="#8C7E79" stroke-width="4" stroke-linecap="round"/>
+  <path d="M44 96 Q50 88 56 96 M70 94 Q76 86 82 94" fill="none" stroke="#3A2A27" stroke-width="4" stroke-linecap="round"/>
+  <ellipse cx="44" cy="106" rx="7.5" ry="5" fill="#F9A8B8"/>
+  <ellipse cx="82" cy="104" rx="7.5" ry="5" fill="#F9A8B8"/>
+  <path d="M56 104 Q63 116 70 104 Z" fill="#F43F5E" stroke="#3A2A27" stroke-width="2.5"/>
+
+  <!-- Right Cat Jumping Happily -->
+  <g stroke="#3A2A27" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" transform="rotate(8 138 120)">
+    <path d="M106 92 C104 62 122 52 136 58 C150 52 170 62 168 92 C170 124 162 158 136 158 C112 158 104 124 106 92 Z" fill="#FFFFFF"/>
+    <path d="M110 72 L108 48 L126 60" fill="#FFFFFF"/>
+    <path d="M148 60 L166 48 L164 72" fill="#FFFFFF"/>
+    <!-- Raised excited paws -->
+    <path d="M108 114 C96 100 94 86 104 84 C112 84 116 96 116 106" fill="#FFFFFF"/>
+    <path d="M166 114 C180 100 182 86 172 84 C164 84 158 96 158 106" fill="#FFFFFF"/>
+  </g>
+  <path d="M118 94 Q124 86 130 94 M144 96 Q150 88 156 96" fill="none" stroke="#3A2A27" stroke-width="4" stroke-linecap="round"/>
+  <ellipse cx="118" cy="104" rx="7.5" ry="5" fill="#F9A8B8"/>
+  <ellipse cx="156" cy="106" rx="7.5" ry="5" fill="#F9A8B8"/>
+  <path d="M130 104 Q137 116 144 104 Z" fill="#F43F5E" stroke="#3A2A27" stroke-width="2.5"/>
+</svg>

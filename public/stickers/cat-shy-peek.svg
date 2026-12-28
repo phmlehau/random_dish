@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <rect width="200" height="200" rx="32" fill="#FDF2F8"/>
+  <!-- Floating little hearts above peeking head -->
+  <path d="M52 46 c-4-6-13-2-10 5 c2 5 10 10 10 10 s8-5 10-10 c3-7-6-11-10-5z" fill="#F43F5E"/>
+  <path d="M150 40 c-3-5-10-2-8 4 c2 4 8 8 8 8 s6-4 8-8 c2-6-5-9-8-4z" fill="#EC4899"/>
+  <path d="M100 32 l2.5 5 5.5 1 -4 4 1 5.5 -5-2.8 -5 2.8 1-5.5 -4-4 5.5-1z" fill="#FBBF24"/>
+
+  <!-- Shy Cat Peeking Up From Bottom -->
+  <g stroke="#3A2A27" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M44 108 L48 64 L82 86" fill="#C9BEB9"/>
+    <path d="M156 108 L152 64 L118 86" fill="#C9BEB9"/>
+    <path d="M32 164 C30 106 60 80 100 80 C140 80 170 106 168 164 Z" fill="#C9BEB9"/>
+  </g>
+  <path d="M88 82 L86 98 M100 80 L100 98 M112 82 L114 98" stroke="#8C7E79" stroke-width="5" stroke-linecap="round"/>
+
+  <!-- Big cute shiny eyes peeking -->
+  <circle cx="72" cy="126" r="14" fill="#2A1D1B"/>
+  <circle cx="128" cy="126" r="14" fill="#2A1D1B"/>
+  <circle cx="77" cy="121" r="5" fill="#FFFFFF"/>
+  <circle cx="133" cy="121" r="5" fill="#FFFFFF"/>
+  <circle cx="67" cy="131" r="2.2" fill="#FFFFFF"/>
+  <circle cx="123" cy="131" r="2.2" fill="#FFFFFF"/>
+
+  <!-- Rosy shy blush -->
+  <ellipse cx="48" cy="142" rx="13" ry="8" fill="#F472B6" opacity="0.78"/>
+  <ellipse cx="152" cy="142" rx="13" ry="8" fill="#F472B6" opacity="0.78"/>
+  <path d="M92 140 Q96 146 100 140 Q104 146 108 140" fill="none" stroke="#3A2A27" stroke-width="3.8" stroke-linecap="round"/>
+
+  <!-- Wall ledge + little paws resting on ledge -->
+  <line x1="14" y1="164" x2="186" y2="164" stroke="#3A2A27" stroke-width="5" stroke-linecap="round"/>
+  <ellipse cx="64" cy="164" rx="16" ry="11" fill="#FFFFFF" stroke="#3A2A27" stroke-width="4.5"/>
+  <ellipse cx="136" cy="164" rx="16" ry="11" fill="#FFFFFF" stroke="#3A2A27" stroke-width="4.5"/>
+</svg>

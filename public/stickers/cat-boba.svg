@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <rect width="200" height="200" rx="32" fill="#F0FDF4"/>
+  <!-- Sparkles -->
+  <path d="M100 24 l2.5 5.5 5.5 1.5 -4.5 3.5 1.5 5.5 -5-3 -5 3 1.5-5.5 -4.5-3.5 5.5-1.5z" fill="#FBBF24"/>
+  <circle cx="32" cy="36" r="5" fill="#F472B6" opacity="0.7"/>
+  <circle cx="170" cy="40" r="6" fill="#38BDF8" opacity="0.7"/>
+
+  <!-- Left Cat (Gray Mochi) -->
+  <g stroke="#3A2A27" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M24 88 C22 56 44 44 60 52 C74 44 94 56 92 88 C94 120 88 146 58 146 C28 146 22 120 24 88 Z" fill="#C9BEB9"/>
+    <path d="M28 66 L26 42 L48 54" fill="#C9BEB9"/>
+    <path d="M72 54 L92 42 L88 66" fill="#C9BEB9"/>
+  </g>
+  <path d="M52 54 L50 64 M60 52 L60 64 M68 54 L70 64" stroke="#8C7E79" stroke-width="4" stroke-linecap="round"/>
+  <path d="M38 88 Q44 82 50 88" fill="none" stroke="#3A2A27" stroke-width="4" stroke-linecap="round"/>
+  <path d="M66 88 Q72 82 78 88" fill="none" stroke="#3A2A27" stroke-width="4" stroke-linecap="round"/>
+  <ellipse cx="36" cy="98" rx="7.5" ry="5" fill="#F9A8B8"/>
+  <ellipse cx="80" cy="98" rx="7.5" ry="5" fill="#F9A8B8"/>
+  <circle cx="58" cy="98" r="3.5" fill="#3A2A27"/>
+
+  <!-- Right Cat (White Mochi) -->
+  <g stroke="#3A2A27" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M108 88 C106 56 126 44 140 52 C156 44 178 56 176 88 C178 120 172 146 142 146 C112 146 106 120 108 88 Z" fill="#FFFFFF"/>
+    <path d="M112 66 L108 42 L128 54" fill="#FFFFFF"/>
+    <path d="M152 54 L174 42 L172 66" fill="#FFFFFF"/>
+  </g>
+  <path d="M122 88 Q128 82 134 88" fill="none" stroke="#3A2A27" stroke-width="4" stroke-linecap="round"/>
+  <path d="M150 88 Q156 82 162 88" fill="none" stroke="#3A2A27" stroke-width="4" stroke-linecap="round"/>
+  <ellipse cx="120" cy="98" rx="7.5" ry="5" fill="#F9A8B8"/>
+  <ellipse cx="164" cy="98" rx="7.5" ry="5" fill="#F9A8B8"/>
+  <circle cx="142" cy="98" r="3.5" fill="#3A2A27"/>
+
+  <!-- Left Boba Cup -->
+  <line x1="58" y1="98" x2="62" y2="128" stroke="#F43F5E" stroke-width="5" stroke-linecap="round"/>
+  <path d="M40 126 L84 126 L78 176 L46 176 Z" fill="#FDE68A" stroke="#3A2A27" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M36 126 Q62 114 88 126 Z" fill="#FFFFFF" stroke="#3A2A27" stroke-width="3.5"/>
+  <circle cx="54" cy="166" r="4" fill="#451A03"/>
+  <circle cx="64" cy="168" r="4" fill="#451A03"/>
+  <circle cx="72" cy="164" r="4" fill="#451A03"/>
+
+  <!-- Right Boba Cup (Matcha/Strawberry) -->
+  <line x1="142" y1="98" x2="138" y2="128" stroke="#10B981" stroke-width="5" stroke-linecap="round"/>
+  <path d="M116 126 L160 126 L154 176 L122 176 Z" fill="#FBCFE8" stroke="#3A2A27" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M112 126 Q138 114 164 126 Z" fill="#FFFFFF" stroke="#3A2A27" stroke-width="3.5"/>
+  <circle cx="130" cy="166" r="4" fill="#451A03"/>
+  <circle cx="140" cy="168" r="4" fill="#451A03"/>
+  <circle cx="148" cy="164" r="4" fill="#451A03"/>
+</svg>

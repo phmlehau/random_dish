@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <rect width="200" height="200" rx="32" fill="#EEF2FF"/>
+  <!-- Cute Raindrops -->
+  <g fill="#60A5FA">
+    <path d="M28 42 c0 5-6 5-6 0 c0-4 3-9 3-9 s3 5 3 9z"/>
+    <path d="M174 38 c0 5-6 5-6 0 c0-4 3-9 3-9 s3 5 3 9z"/>
+    <path d="M24 104 c0 5-6 5-6 0 c0-4 3-9 3-9 s3 5 3 9z"/>
+    <path d="M180 98 c0 5-6 5-6 0 c0-4 3-9 3-9 s3 5 3 9z"/>
+  </g>
+
+  <!-- Pastel Pink Umbrella -->
+  <line x1="100" y1="22" x2="100" y2="136" stroke="#3A2A27" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M32 76 C36 36 164 36 168 76 Q146 68 134 76 Q116 68 100 76 Q84 68 66 76 Q54 68 32 76 Z" fill="#FB7185" stroke="#3A2A27" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M100 42 C82 50 74 62 66 76 M100 42 C118 50 126 62 134 76" fill="none" stroke="#FDE2E4" stroke-width="3"/>
+
+  <!-- Cozy Couple Huddled Under Umbrella -->
+  <!-- Gray Cat -->
+  <g stroke="#3A2A27" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M38 122 C36 92 54 84 68 88 C82 84 98 94 98 122 C98 152 90 172 68 172 C44 172 38 152 38 122 Z" fill="#C9BEB9"/>
+    <path d="M44 98 L44 82 L58 90" fill="#C9BEB9"/>
+    <path d="M78 90 L92 82 L92 98" fill="#C9BEB9"/>
+  </g>
+  <path d="M52 120 Q58 114 64 120 M74 120 Q80 114 86 120" fill="none" stroke="#3A2A27" stroke-width="3.8" stroke-linecap="round"/>
+  <ellipse cx="49" cy="129" rx="7" ry="4.5" fill="#F9A8B8"/>
+  <ellipse cx="87" cy="129" rx="7" ry="4.5" fill="#F9A8B8"/>
+  <path d="M64 128 Q68 133 72 128" fill="none" stroke="#3A2A27" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- White Cat snuggling -->
+  <g stroke="#3A2A27" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M100 122 C100 94 116 84 132 88 C146 84 164 92 162 122 C162 152 154 172 132 172 C108 172 100 152 100 122 Z" fill="#FFFFFF"/>
+    <path d="M108 98 L108 82 L122 90" fill="#FFFFFF"/>
+    <path d="M142 90 L156 82 L156 98" fill="#FFFFFF"/>
+  </g>
+  <path d="M114 120 Q120 114 126 120 M136 120 Q142 114 148 120" fill="none" stroke="#3A2A27" stroke-width="3.8" stroke-linecap="round"/>
+  <ellipse cx="113" cy="129" rx="7" ry="4.5" fill="#F9A8B8"/>
+  <ellipse cx="151" cy="129" rx="7" ry="4.5" fill="#F9A8B8"/>
+  <path d="M128 128 Q132 133 136 128" fill="none" stroke="#3A2A27" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- Cute steaming hot cup between them -->
+  <rect x="86" y="144" width="28" height="24" rx="8" fill="#F59E0B" stroke="#3A2A27" stroke-width="3.5"/>
+  <path d="M96 138 Q93 132 97 128 M104 138 Q101 132 105 128" fill="none" stroke="#F43F5E" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,788 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import {
+  CloudSun,
+  Crosshair,
+  Disc3,
+  Flame,
+  Heart,
+  Image as ImageIcon,
+  Loader2,
+  MapPin,
+  ShieldAlert,
+} from 'lucide-react'
+import { AppTab, FoodPlace, HistoryEntry, MenuItem, SelectedArea } from './types'
+import { FUNNY_VETO_LINES, getSeedPlacesForArea, PRESET_AREAS } from './data/curatedPlaces'
+import { HEADER_STICKER_CYCLE } from './data/stickerPack'
+import {
+  fetchNearbyPlacesOverpass,
+  needsExactAddressResolution,
+  reverseGeocodeExactAddress,
+  reverseGeocodeNominatim,
+} from './services/mapService'
+import {
+  fetchLiveWeather,
+  LiveWeather,
+  WEATHER_PRESETS,
+  WeatherCondition,
+} from './services/weatherService'
+import { AreaMapModal } from './components/AreaMapModal'
+import { DecisionModal } from './components/DecisionModal'
+import { MenuDrawerModal } from './components/MenuDrawerModal'
+import { WallpaperConfig, WallpaperModal } from './components/WallpaperModal'
+import { SwipeMatchTab } from './components/SwipeMatchTab'
+import { LuckyWheelTab } from './components/LuckyWheelTab'
+import { MoodWeatherTab } from './components/MoodWeatherTab'
+import { FavoritesHistoryTab } from './components/FavoritesHistoryTab'
+
+const STORAGE_KEYS = {
+  AREA: 'het_tuy_selected_area_v1',
+  FAVORITES: 'het_tuy_favorites_v1',
+  HISTORY: 'het_tuy_history_v1',
+  MAX_VETOES: 'het_tuy_max_vetoes_v1',
+  CUSTOM_MENUS: 'het_tuy_custom_menus_v1',
+  WALLPAPER: 'het_tuy_wallpaper_v1',
+  HIDDEN_PLACES: 'het_tuy_hidden_places_v1',
+}
+
+function loadJson<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key)
+    return raw ? (JSON.parse(raw) as T) : fallback
+  } catch {
+    return fallback
+  }
+}
+
+export function App() {
+  const [activeTab, setActiveTab] = useState<AppTab>('swipe')
+  const [selectedArea, setSelectedArea] = useState<SelectedArea>(() =>
+    loadJson<SelectedArea>(STORAGE_KEYS.AREA, PRESET_AREAS[0])
+  )
+  const [mapPlaces, setMapPlaces] = useState<FoodPlace[]>(() =>
+    getSeedPlacesForArea(PRESET_AREAS[0].shortName)
+  )
+  const [isLoadingPlaces, setIsLoadingPlaces] = useState(false)
+  const [isLocatingHeader, setIsLocatingHeader] = useState(false)
+  const [mapStatusText, setMapStatusText] = useState('Đang tải danh sách quán quanh vị trí của bạn...')
+
+  const [weather, setWeather] = useState<LiveWeather>({
+    ...WEATHER_PRESETS.mild,
+    temperature: 28,
+    isLive: false,
+  })
+
+  const [favorites, setFavorites] = useState<FoodPlace[]>(() =>
+    loadJson<FoodPlace[]>(STORAGE_KEYS.FAVORITES, [])
+  )
+  const [history, setHistory] = useState<HistoryEntry[]>(() =>
+    loadJson<HistoryEntry[]>(STORAGE_KEYS.HISTORY, [])
+  )
+  const [customMenusByPlace, setCustomMenusByPlace] = useState<Record<string, MenuItem[]>>(() =>
+    loadJson<Record<string, MenuItem[]>>(STORAGE_KEYS.CUSTOM_MENUS, {})
+  )
+  const [menuPlace, setMenuPlace] = useState<FoodPlace | null>(null)
+
+  // Wallpaper & card transparency state
+  const [wallpaper, setWallpaper] = useState<WallpaperConfig>(() => {
+    const saved = loadJson<Partial<WallpaperConfig>>(STORAGE_KEYS.WALLPAPER, {})
+    return {
+      imageUrl: saved.imageUrl ?? null,
+      opacity: typeof saved.opacity === 'number' ? saved.opacity : 0.82,
+      blur: typeof saved.blur === 'number' ? saved.blur : 0,
+      cardOpacity: typeof saved.cardOpacity === 'number' ? saved.cardOpacity : 0.34,
+      cardBlur: typeof saved.cardBlur === 'number' ? saved.cardBlur : 0,
+    }
+  })
+  const [isWallpaperModalOpen, setIsWallpaperModalOpen] = useState(false)
+  const [headerStickerIdx, setHeaderStickerIdx] = useState(0)
+
+  const [avoidRecentEnabled, setAvoidRecentEnabled] = useState(true)
+  const [includeFavoritesInPool, setIncludeFavoritesInPool] = useState(true)
+  const [venueMode, setVenueMode] = useState<'all' | 'street' | 'sitdown'>('all')
+  const [hiddenPlaceIds, setHiddenPlaceIds] = useState<string[]>(() =>
+    loadJson<string[]>(STORAGE_KEYS.HIDDEN_PLACES, [])
+  )
+
+  // Red Card / Veto State
+  const [maxVetoes, setMaxVetoes] = useState<number>(() =>
+    loadJson<number>(STORAGE_KEYS.MAX_VETOES, 2)
+  )
+  const [vetoesUsed, setVetoesUsed] = useState(0)
+  const [vetoedIds, setVetoedIds] = useState<string[]>([])
+
+  // Modals & Toast
+  const [isMapModalOpen, setIsMapModalOpen] = useState(false)
+  const [decision, setDecision] = useState<{
+    place: FoodPlace
+    mode: 'swipe' | 'wheel' | 'mood' | 'manual'
+  } | null>(null)
+  const [toastMsg, setToastMsg] = useState<string | null>(null)
+
+  const showToast = useCallback((msg: string) => {
+    setToastMsg(msg)
+    setTimeout(() => {
+      setToastMsg((prev) => (prev === msg ? null : prev))
+    }, 3800)
+  }, [])
+
+  // Persist user data
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.AREA, JSON.stringify(selectedArea))
+  }, [selectedArea])
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.FAVORITES, JSON.stringify(favorites))
+  }, [favorites])
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(history))
+  }, [history])
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.MAX_VETOES, JSON.stringify(maxVetoes))
+  }, [maxVetoes])
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.CUSTOM_MENUS, JSON.stringify(customMenusByPlace))
+  }, [customMenusByPlace])
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.HIDDEN_PLACES, JSON.stringify(hiddenPlaceIds))
+  }, [hiddenPlaceIds])
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.WALLPAPER, JSON.stringify(wallpaper))
+    } catch {
+      // ignore if dataURL exceeds localStorage quota
+    }
+    const alpha = Math.min(0.85, Math.max(0.05, wallpaper.cardOpacity ?? 0.34))
+    const cBlur = Math.max(0, wallpaper.cardBlur ?? 0)
+    const root = document.documentElement.style
+    root.setProperty('--card-alpha', String(alpha))
+    root.setProperty('--card-soft-alpha', String(Math.max(0.04, Math.round(alpha * 0.82 * 100) / 100)))
+    root.setProperty('--card-chrome-alpha', String(Math.min(0.88, Math.round((alpha + 0.08) * 100) / 100)))
+    root.setProperty('--card-blur', `${cBlur}px`)
+  }, [wallpaper])
+
+  // Load real places + live weather whenever selectedArea changes
+  const refreshAreaData = useCallback(async (area: SelectedArea) => {
+    setIsLoadingPlaces(true)
+    setMapStatusText(`Đang quét quán quanh ${area.shortName}...`)
+
+    fetchLiveWeather(area.lat, area.lng).then((w) => {
+      setWeather(w)
+    })
+
+    try {
+      const osmPlaces = await fetchNearbyPlacesOverpass(
+        area.lat,
+        area.lng,
+        area.radiusMeters,
+        area.shortName
+      )
+
+      if (osmPlaces.length >= 1) {
+        setMapPlaces(osmPlaces)
+        setMapStatusText(`Đã lọc ${osmPlaces.length} quán có địa chỉ rõ ràng quanh ${area.shortName}`)
+      } else {
+        const seed = getSeedPlacesForArea(area.shortName)
+        setMapPlaces(seed)
+        setMapStatusText(`Khu vực ít dữ liệu số nhà — thử tăng bán kính lên 3–5 km nhé!`)
+      }
+    } catch {
+      const seed = getSeedPlacesForArea(area.shortName)
+      setMapPlaces(seed)
+      setMapStatusText(`Đang dùng danh sách gợi ý khu vực ${area.shortName}`)
+    } finally {
+      setIsLoadingPlaces(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    refreshAreaData(selectedArea)
+  }, [selectedArea, refreshAreaData])
+
+  // Recently eaten place IDs (last 3 days)
+  const recentPlaceIds = useMemo(() => {
+    if (!avoidRecentEnabled) return new Set<string>()
+    const threeDaysAgo = Date.now() - 3 * 24 * 60 * 60 * 1000
+    return new Set(
+      history
+        .filter((h) => new Date(h.chosenAt).getTime() >= threeDaysAgo)
+        .map((h) => h.place.id)
+    )
+  }, [history, avoidRecentEnabled])
+
+  // Combined active pool of ONLY places with clear, verified addresses (excluding user-deleted places)
+  const allAreaPlaces = useMemo(() => {
+    const hiddenSet = new Set(hiddenPlaceIds)
+    const map = new Map<string, FoodPlace>()
+    if (includeFavoritesInPool) {
+      favorites.forEach((f) => {
+        if (!hiddenSet.has(f.id)) map.set(f.id, f)
+      })
+    }
+    mapPlaces.forEach((p) => {
+      if (!hiddenSet.has(p.id) && !map.has(p.id)) map.set(p.id, p)
+    })
+
+    const all = Array.from(map.values())
+    const withoutRecent = all.filter((p) => !recentPlaceIds.has(p.id))
+    return withoutRecent.length >= 3 ? withoutRecent : all
+  }, [favorites, mapPlaces, includeFavoritesInPool, recentPlaceIds, hiddenPlaceIds])
+
+  const streetFoodCount = useMemo(
+    () => allAreaPlaces.filter((p) => p.isStreetFood).length,
+    [allAreaPlaces]
+  )
+  const sitdownCount = useMemo(
+    () => allAreaPlaces.filter((p) => !p.isStreetFood).length,
+    [allAreaPlaces]
+  )
+
+  const activePlaces = useMemo(() => {
+    if (venueMode === 'street') {
+      const onlyStreet = allAreaPlaces.filter((p) => p.isStreetFood)
+      return onlyStreet.length > 0 ? onlyStreet : allAreaPlaces
+    }
+    if (venueMode === 'sitdown') {
+      const onlySitdown = allAreaPlaces.filter((p) => !p.isStreetFood)
+      return onlySitdown.length > 0 ? onlySitdown : allAreaPlaces
+    }
+    return allAreaPlaces
+  }, [allAreaPlaces, venueMode])
+
+  const vetoesRemaining = Math.max(0, maxVetoes - vetoesUsed)
+
+  const handleQuickHeaderGps = useCallback(() => {
+    if (!navigator.geolocation) {
+      showToast('Trình duyệt không hỗ trợ định vị GPS — bấm vào ô địa chỉ để nhập số nhà nhé!')
+      return
+    }
+    setIsLocatingHeader(true)
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const lat = pos.coords.latitude
+        const lng = pos.coords.longitude
+        const geo = await reverseGeocodeNominatim(lat, lng)
+        setSelectedArea((prev) => ({
+          lat,
+          lng,
+          radiusMeters: prev.radiusMeters,
+          name: geo.name,
+          shortName: geo.shortName,
+        }))
+        setIsLocatingHeader(false)
+        showToast(`📍 Đã định vị chính xác: ${geo.name}`)
+      },
+      () => {
+        setIsLocatingHeader(false)
+        showToast('Chưa lấy được GPS (hãy cấp quyền vị trí hoặc bấm vào ô địa chỉ để gõ số nhà!)')
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    )
+  }, [showToast])
+
+  const handleEnsureExactAddress = useCallback(async (place: FoodPlace) => {
+    if (
+      !needsExactAddressResolution(place) ||
+      typeof place.lat !== 'number' ||
+      typeof place.lng !== 'number'
+    ) {
+      return
+    }
+    const resolved = await reverseGeocodeExactAddress(place.lat, place.lng)
+    if (!resolved) return
+
+    setMapPlaces((prev) =>
+      prev.map((p) => (p.id === place.id ? { ...p, address: resolved } : p))
+    )
+    setDecision((prev) =>
+      prev && prev.place.id === place.id
+        ? { ...prev, place: { ...prev.place, address: resolved } }
+        : prev
+    )
+    setMenuPlace((prev) =>
+      prev && prev.id === place.id ? { ...prev, address: resolved } : prev
+    )
+  }, [])
+
+  const handleSelectResult = (place: FoodPlace, mode: 'swipe' | 'wheel' | 'mood' | 'manual') => {
+    setDecision({ place, mode })
+    if (needsExactAddressResolution(place)) {
+      handleEnsureExactAddress(place)
+    }
+  }
+
+  const handleConfirmGo = (place: FoodPlace) => {
+    const entry: HistoryEntry = {
+      id: `hist-${Date.now()}`,
+      place,
+      chosenAt: new Date().toISOString(),
+      mode: decision?.mode ?? 'manual',
+      vetoesUsed,
+    }
+    setHistory((prev) => [entry, ...prev].slice(0, 50))
+    setDecision(null)
+    setVetoesUsed(0)
+    setVetoedIds([])
+    showToast(`✨ Đã chốt "${place.name}"! Chúc 2 đứa hẹn hò ăn thật ngon nha!`)
+  }
+
+  const handleVetoPlace = (place: FoodPlace) => {
+    if (vetoesRemaining <= 0) return
+    const nextUsed = vetoesUsed + 1
+    setVetoesUsed(nextUsed)
+    const nextVetoed = [...vetoedIds, place.id]
+    setVetoedIds(nextVetoed)
+
+    const line = FUNNY_VETO_LINES[Math.min(nextUsed - 1, FUNNY_VETO_LINES.length - 2)]
+    showToast(line)
+
+    const remainingPool = activePlaces.filter((p) => !nextVetoed.includes(p.id))
+    if (remainingPool.length > 0) {
+      const replacement = remainingPool[Math.floor(Math.random() * remainingPool.length)]
+      setDecision({ place: replacement, mode: decision?.mode ?? 'wheel' })
+      if (needsExactAddressResolution(replacement)) {
+        handleEnsureExactAddress(replacement)
+      }
+    } else {
+      setDecision(null)
+    }
+  }
+
+  const handleHideBadPlace = useCallback(
+    (place: FoodPlace) => {
+      setHiddenPlaceIds((prev) => (prev.includes(place.id) ? prev : [...prev, place.id]))
+      setDecision((prev) => (prev && prev.place.id === place.id ? null : prev))
+      showToast(`🗑️ Đã xóa "${place.name}" khỏi danh sách quán!`)
+    },
+    [showToast]
+  )
+
+  const handleToggleFavorite = (place: FoodPlace) => {
+    setFavorites((prev) => {
+      const exists = prev.some((f) => f.id === place.id)
+      if (exists) {
+        showToast(`Đã bỏ "${place.name}" khỏi Quán Tủ`)
+        return prev.filter((f) => f.id !== place.id)
+      }
+      showToast(`🥀 Đã lưu "${place.name}" vào Quán Tủ của 2 đứa!`)
+      return [{ ...place, source: 'favorite' }, ...prev]
+    })
+  }
+
+  const handleOverrideWeather = (cond: WeatherCondition) => {
+    const preset = WEATHER_PRESETS[cond]
+    setWeather((prev) => ({
+      ...prev,
+      condition: cond,
+      label: preset.label,
+      emoji: preset.emoji,
+      foodSuggestion: preset.foodSuggestion,
+      recommendedTemp: preset.recommendedTemp,
+      recommendedCategories: preset.recommendedCategories,
+      temperature: prev.isLive ? prev.temperature : preset.defaultTemp,
+    }))
+  }
+
+  return (
+    <div className="min-h-screen bg-[#090610] text-[#F5EEFF] flex justify-center relative overflow-x-hidden">
+      {/* FULLSCREEN ENCHANTING BACKGROUND + GIRLFRIEND PHOTO LAYER */}
+      <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
+        {wallpaper.imageUrl && (
+          <img
+            src={wallpaper.imageUrl}
+            alt="Ảnh nền"
+            className="w-full h-full object-cover object-center transition-all duration-500 scale-[1.02]"
+            style={{
+              opacity: wallpaper.opacity,
+              filter: `blur(${wallpaper.blur}px) saturate(1.12)`,
+            }}
+          />
+        )}
+
+        {/* Ethereal Mystic Mist Orbs */}
+        <div
+          className="absolute -top-24 -left-20 w-[380px] h-[380px] rounded-full blur-[110px] animate-mist"
+          style={{
+            background: 'radial-gradient(circle, rgba(225,29,72,0.34) 0%, rgba(124,58,237,0.12) 60%, transparent 100%)',
+          }}
+        />
+        <div
+          className="absolute top-1/3 -right-24 w-[420px] h-[420px] rounded-full blur-[120px] animate-mist-slow"
+          style={{
+            background: 'radial-gradient(circle, rgba(147,51,234,0.34) 0%, rgba(59,7,100,0.12) 65%, transparent 100%)',
+          }}
+        />
+        <div
+          className="absolute -bottom-24 left-1/4 w-[360px] h-[360px] rounded-full blur-[110px] animate-mist"
+          style={{
+            background: 'radial-gradient(circle, rgba(244,63,94,0.22) 0%, rgba(88,28,135,0.18) 60%, transparent 100%)',
+          }}
+        />
+
+        {/* Subtle Vignette Overlay so background photo shines clearly while text stays crisp */}
+        <div
+          className="absolute inset-0"
+          style={{
+            background: wallpaper.imageUrl
+              ? 'linear-gradient(180deg, rgba(9,6,16,0.36) 0%, rgba(14,8,24,0.18) 45%, rgba(9,6,16,0.46) 100%)'
+              : 'radial-gradient(ellipse at top, rgba(38,18,64,0.55) 0%, rgba(9,6,16,0.92) 78%)',
+          }}
+        />
+      </div>
+
+      {/* App Shell */}
+      <div className="w-full max-w-[480px] min-h-screen flex flex-col relative z-10 sm:border-x sm:border-purple-300/15">
+        {/* Sticky Top Translucent Velvet Header */}
+        <header className="sticky top-0 z-30 glass-chrome border-b border-purple-300/18 px-4 pt-3.5 pb-3 space-y-2.5 shadow-[0_8px_28px_rgba(0,0,0,0.32)]">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setHeaderStickerIdx((i) => (i + 1) % HEADER_STICKER_CYCLE.length)}
+                title="Chạm để đổi bé mèo sticker!"
+                className="w-11 h-11 rounded-2xl overflow-hidden bg-white border-2 border-pink-300/80 shadow-lg shadow-rose-500/30 shrink-0 animate-sticker-bob cursor-pointer active:scale-90 transition"
+              >
+                <img
+                  src={HEADER_STICKER_CYCLE[headerStickerIdx].src}
+                  alt="Sticker mèo dễ thương"
+                  className="w-full h-full object-cover"
+                />
+              </button>
+              <div>
+                <h1 className="font-mystic text-2xl font-bold tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-[#FFF1F2] via-[#FBCFE8] to-[#D8B4FE] leading-none">
+                  Chọn món ăn nào
+                </h1>
+                <p className="text-[10px] font-medium text-[#DFCEF0] mt-0.5 tracking-wide">
+                  {HEADER_STICKER_CYCLE[headerStickerIdx].caption}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              {/* Wallpaper Button (for girlfriend photo!) */}
+              <button
+                onClick={() => setIsWallpaperModalOpen(true)}
+                title="Đổi ảnh nền người yêu"
+                className="p-2 rounded-xl bg-white/8 hover:bg-white/15 border border-purple-300/20 text-rose-200 transition cursor-pointer"
+              >
+                <ImageIcon className="w-4 h-4" />
+              </button>
+
+              {/* Red Card Veto Counter Pill */}
+              <button
+                onClick={() => setActiveTab('favorites')}
+                title="Số Thẻ Đỏ (lượt đổi ý) còn lại của buổi ăn này"
+                className={`px-2.5 py-1.5 rounded-xl border text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer ${
+                  vetoesRemaining > 0
+                    ? 'bg-rose-500/18 border-rose-400/40 text-rose-200 hover:bg-rose-500/25'
+                    : 'bg-white/8 border-white/15 text-neutral-400'
+                }`}
+              >
+                <ShieldAlert className="w-3.5 h-3.5 text-rose-400" />
+                <span>
+                  {vetoesRemaining}/{maxVetoes}
+                </span>
+              </button>
+            </div>
+          </div>
+
+          {/* Exact Location + 1-Tap GPS + Live Weather Bar */}
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={() => setIsMapModalOpen(true)}
+              className="flex-1 min-w-0 px-3 py-2 rounded-2xl bg-[#160D26]/45 hover:bg-[#231538]/60 border border-purple-300/20 hover:border-rose-400/50 flex items-center justify-between gap-2 transition cursor-pointer"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <MapPin className="w-4 h-4 text-rose-400 shrink-0" />
+                <div className="min-w-0 text-left">
+                  <div className="text-xs font-extrabold text-[#FAF5FF] truncate mystic-text-shadow">
+                    {selectedArea.name || selectedArea.shortName}
+                  </div>
+                  <div className="text-[10px] text-[#D8C7EB] truncate">
+                    {isLoadingPlaces
+                      ? 'Đang triệu hồi quán quanh bạn...'
+                      : `${activePlaces.length} quán trong ${selectedArea.radiusMeters / 1000} km · Chạm đổi vị trí`}
+                  </div>
+                </div>
+              </div>
+              {isLoadingPlaces && (
+                <Loader2 className="w-4 h-4 text-rose-400 animate-spin shrink-0" />
+              )}
+            </button>
+
+            <button
+              onClick={handleQuickHeaderGps}
+              disabled={isLocatingHeader}
+              title="Định vị GPS chính xác địa chỉ nơi bạn đang ở"
+              className="px-2.5 py-2 rounded-2xl bg-rose-500/20 border border-rose-400/35 hover:bg-rose-500/30 text-rose-100 flex flex-col items-center justify-center shrink-0 transition cursor-pointer disabled:opacity-60"
+            >
+              {isLocatingHeader ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Crosshair className="w-4 h-4" />
+              )}
+              <span className="text-[9px] font-extrabold leading-tight mt-0.5">Vị trí tôi</span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab('mood')}
+              title="Xem gợi ý món theo thời tiết hiện tại"
+              className="px-2.5 py-2 rounded-2xl bg-[#160D26]/45 hover:bg-[#231538]/60 border border-purple-300/20 hover:border-purple-400/45 flex items-center gap-1.5 shrink-0 transition cursor-pointer"
+            >
+              <span className="text-lg leading-none">{weather.emoji}</span>
+              <div className="text-left">
+                <div className="text-xs font-extrabold text-[#FAF5FF] leading-tight">
+                  {weather.temperature}°C
+                </div>
+                <div className="text-[10px] font-semibold text-[#B8A8C9] leading-tight max-w-[58px] truncate">
+                  {weather.condition === 'rainy'
+                    ? 'Đang mưa'
+                    : weather.condition === 'sunny_hot'
+                      ? 'Nắng nóng'
+                      : weather.condition === 'cool'
+                        ? 'Se lạnh'
+                        : 'Trời mát'}
+                </div>
+              </div>
+            </button>
+          </div>
+
+          {/* Venue Type Quick Bar: All vs Street Food vs Sit-down */}
+          <div className="grid grid-cols-3 gap-1.5">
+            <button
+              onClick={() => setVenueMode('all')}
+              className={`py-1.5 px-2 rounded-xl text-[11px] font-extrabold border transition cursor-pointer truncate ${
+                venueMode === 'all'
+                  ? 'bg-gradient-to-r from-rose-500 to-purple-600 text-white border-rose-400/50 shadow-md shadow-rose-500/20'
+                  : 'bg-[#1A102B]/65 text-[#C9B9DB] border-purple-300/15 hover:border-purple-300/35'
+              }`}
+            >
+              ✨ Tất cả ({allAreaPlaces.length})
+            </button>
+            <button
+              onClick={() => setVenueMode('street')}
+              className={`py-1.5 px-2 rounded-xl text-[11px] font-extrabold border transition cursor-pointer truncate ${
+                venueMode === 'street'
+                  ? 'bg-gradient-to-r from-amber-500 to-rose-500 text-white border-amber-300/50 shadow-md shadow-amber-500/20'
+                  : 'bg-[#1A102B]/65 text-[#C9B9DB] border-purple-300/15 hover:border-amber-400/40'
+              }`}
+            >
+              🛵 Vỉa hè ({streetFoodCount})
+            </button>
+            <button
+              onClick={() => setVenueMode('sitdown')}
+              className={`py-1.5 px-2 rounded-xl text-[11px] font-extrabold border transition cursor-pointer truncate ${
+                venueMode === 'sitdown'
+                  ? 'bg-gradient-to-r from-indigo-500 to-purple-600 text-white border-indigo-300/50 shadow-md shadow-indigo-500/20'
+                  : 'bg-[#1A102B]/65 text-[#C9B9DB] border-purple-300/15 hover:border-indigo-400/40'
+              }`}
+            >
+              🌙 Ngồi mát ({sitdownCount})
+            </button>
+          </div>
+        </header>
+
+        {/* Floating Toast */}
+        {toastMsg && (
+          <div className="mx-4 mt-3 px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-[#2D143B]/95 to-[#45122D]/95 border border-rose-400/40 text-[#FFF1F2] text-xs font-bold shadow-xl backdrop-blur-md animate-pop-in text-center">
+            {toastMsg}
+          </div>
+        )}
+
+        {/* Anti-repeat subtle info */}
+        {avoidRecentEnabled && recentPlaceIds.size > 0 && (
+          <div className="mx-4 mt-2.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-200 text-[11px] font-semibold flex items-center justify-between backdrop-blur-xs">
+            <span>🌙 Đã tự ẩn {recentPlaceIds.size} quán vừa ăn 3 ngày qua để đổi gió</span>
+          </div>
+        )}
+
+        {/* Main Active Tab View */}
+        <main className="flex-1 px-4 pt-3.5 pb-24">
+          {activeTab === 'swipe' && (
+            <SwipeMatchTab
+              places={activePlaces}
+              vetoedIds={vetoedIds}
+              onSelectResult={handleSelectResult}
+              onOpenMenu={(p) => {
+                setMenuPlace(p)
+                handleEnsureExactAddress(p)
+              }}
+              onEnsureAddress={handleEnsureExactAddress}
+              onDeletePlace={handleHideBadPlace}
+            />
+          )}
+
+          {activeTab === 'wheel' && (
+            <LuckyWheelTab
+              places={activePlaces}
+              vetoedIds={vetoedIds}
+              areaShortName={selectedArea.shortName}
+              onSelectResult={handleSelectResult}
+            />
+          )}
+
+          {activeTab === 'mood' && (
+            <MoodWeatherTab
+              places={activePlaces}
+              vetoedIds={vetoedIds}
+              weather={weather}
+              areaShortName={selectedArea.shortName}
+              onOverrideWeather={handleOverrideWeather}
+              onSelectResult={handleSelectResult}
+              onOpenMenu={(p) => {
+                setMenuPlace(p)
+                handleEnsureExactAddress(p)
+              }}
+            />
+          )}
+
+          {activeTab === 'favorites' && (
+            <FavoritesHistoryTab
+              favorites={favorites}
+              history={history}
+              areaShortName={selectedArea.shortName}
+              avoidRecentEnabled={avoidRecentEnabled}
+              includeFavoritesInPool={includeFavoritesInPool}
+              maxVetoes={maxVetoes}
+              vetoesUsed={vetoesUsed}
+              onToggleAvoidRecent={setAvoidRecentEnabled}
+              onToggleIncludeFavorites={setIncludeFavoritesInPool}
+              onAddFavorite={(p) => {
+                setFavorites((prev) => [p, ...prev])
+                showToast(`🥀 Đã thêm "${p.name}" vào Quán Tủ!`)
+              }}
+              onRemoveFavorite={(id) =>
+                setFavorites((prev) => prev.filter((p) => p.id !== id))
+              }
+              onClearHistory={() => {
+                setHistory([])
+                showToast('Đã dọn sạch lịch sử đi ăn!')
+              }}
+              onPickPlace={handleSelectResult}
+              onOpenMenu={(p) => {
+                setMenuPlace(p)
+                handleEnsureExactAddress(p)
+              }}
+              onChangeMaxVetoes={(val) => {
+                setMaxVetoes(val)
+                setVetoesUsed(0)
+                setVetoedIds([])
+              }}
+              onResetSessionVetoes={() => {
+                setVetoesUsed(0)
+                setVetoedIds([])
+                showToast('🟥 Đã nạp đầy Thẻ Đỏ cho buổi hẹn mới!')
+              }}
+            />
+          )}
+        </main>
+
+        {/* Bottom Translucent Velvet Navigation Bar */}
+        <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-30 glass-chrome border-t border-purple-300/18 px-2 py-2 grid grid-cols-4 gap-1 shadow-[0_-8px_28px_rgba(0,0,0,0.4)]">
+          {(
+            [
+              ['swipe', 'Quẹt Match', Flame],
+              ['wheel', 'Vòng Quay', Disc3],
+              ['mood', 'Thời Tiết', CloudSun],
+              ['favorites', 'Quán Tủ', Heart],
+            ] as [AppTab, string, React.FC<{ className?: string }>][]
+          ).map(([id, label, Icon]) => {
+            const active = activeTab === id
+            return (
+              <button
+                key={id}
+                onClick={() => setActiveTab(id)}
+                className={`py-2 px-1 rounded-2xl flex flex-col items-center justify-center gap-1 transition cursor-pointer relative ${
+                  active
+                    ? 'text-rose-300 bg-gradient-to-b from-rose-500/20 to-purple-600/20 border border-rose-400/30 shadow-sm'
+                    : 'text-[#9F8DB8] hover:text-[#FAF5FF]'
+                }`}
+              >
+                <Icon className={`w-5 h-5 ${active ? 'stroke-[2.5]' : 'stroke-[2]'}`} />
+                <span className="text-[11px] font-extrabold leading-none">{label}</span>
+                {id === 'favorites' && favorites.length > 0 && (
+                  <span className="absolute top-1 right-4 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-extrabold flex items-center justify-center shadow-sm">
+                    {favorites.length}
+                  </span>
+                )}
+              </button>
+            )
+          })}
+        </nav>
+
+        {/* Modals */}
+        <AreaMapModal
+          isOpen={isMapModalOpen}
+          onClose={() => setIsMapModalOpen(false)}
+          selectedArea={selectedArea}
+          places={mapPlaces.filter((p) => !hiddenPlaceIds.includes(p.id))}
+          isLoadingPlaces={isLoadingPlaces}
+          mapStatusText={mapStatusText}
+          onSelectArea={(nextArea) => {
+            setSelectedArea(nextArea)
+          }}
+          onDeletePlace={handleHideBadPlace}
+        />
+
+        <DecisionModal
+          place={decision?.place ?? null}
+          mode={decision?.mode ?? 'wheel'}
+          weather={weather}
+          vetoesRemaining={vetoesRemaining}
+          maxVetoes={maxVetoes}
+          isFavorite={
+            decision ? favorites.some((f) => f.id === decision.place.id) : false
+          }
+          customMenuItems={
+            decision ? customMenusByPlace[decision.place.id] || [] : []
+          }
+          onClose={() => setDecision(null)}
+          onConfirmGo={handleConfirmGo}
+          onVeto={handleVetoPlace}
+          onToggleFavorite={handleToggleFavorite}
+          onOpenMenu={(p) => {
+            setMenuPlace(p)
+            handleEnsureExactAddress(p)
+          }}
+          onEnsureAddress={handleEnsureExactAddress}
+          onDeletePlace={handleHideBadPlace}
+        />
+
+        <MenuDrawerModal
+          place={menuPlace}
+          customItems={menuPlace ? customMenusByPlace[menuPlace.id] || [] : []}
+          onClose={() => setMenuPlace(null)}
+          onAddCustomDish={(placeId, item) => {
+            setCustomMenusByPlace((prev) => ({
+              ...prev,
+              [placeId]: [item, ...(prev[placeId] || [])],
+            }))
+            showToast(`🥀 Đã lưu món "${item.name}" vào menu quán!`)
+          }}
+          onRemoveCustomDish={(placeId, itemId) => {
+            setCustomMenusByPlace((prev) => ({
+              ...prev,
+              [placeId]: (prev[placeId] || []).filter((i) => i.id !== itemId),
+            }))
+          }}
+          onChooseThisPlace={(p) => {
+            setDecision({ place: p, mode: 'manual' })
+          }}
+        />
+
+        <WallpaperModal
+          isOpen={isWallpaperModalOpen}
+          config={wallpaper}
+          onClose={() => setIsWallpaperModalOpen(false)}
+          onChange={setWallpaper}
+        />
+      </div>
+    </div>
+  )
+}
+
+export default App

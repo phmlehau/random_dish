@@ -1,0 +1,152 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+@layer base {
+  :root {
+    --font-sans: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+    --font-mystic: 'Cormorant Garamond', Georgia, serif;
+    --card-alpha: 0.36;
+    --card-soft-alpha: 0.28;
+    --card-chrome-alpha: 0.44;
+    --card-blur: 0px;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #090610;
+    color: #F5EEFF;
+    overscroll-behavior-y: none;
+  }
+}
+
+.font-mystic {
+  font-family: var(--font-mystic);
+}
+
+/* Enchanting Translucent Dark Glass Surfaces (live-adjustable via --card-alpha!) */
+.glass-panel {
+  background: rgba(15, 9, 25, var(--card-alpha));
+  backdrop-filter: blur(var(--card-blur));
+  -webkit-backdrop-filter: blur(var(--card-blur));
+  border: 1px solid rgba(233, 213, 255, 0.22);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.glass-soft {
+  background: rgba(18, 11, 30, var(--card-soft-alpha));
+  backdrop-filter: blur(var(--card-blur));
+  -webkit-backdrop-filter: blur(var(--card-blur));
+  border: 1px solid rgba(233, 213, 255, 0.18);
+}
+
+.glass-chrome {
+  background: rgba(15, 8, 27, var(--card-chrome-alpha));
+  backdrop-filter: blur(var(--card-blur));
+  -webkit-backdrop-filter: blur(var(--card-blur));
+}
+
+.glass-card-body {
+  background: rgba(18, 9, 32, var(--card-alpha));
+}
+
+.mystic-text-shadow {
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.9), 0 0 3px rgba(0, 0, 0, 0.85);
+}
+
+.mystic-glow {
+  box-shadow: 0 0 28px rgba(244, 63, 94, 0.28), 0 0 56px rgba(168, 85, 247, 0.18);
+}
+
+/* Custom dark scrollbar */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(192, 132, 252, 0.3);
+  border-radius: 9999px;
+}
+
+@keyframes popIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.93) translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-pop-in {
+  animation: popIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px) rotate(-1deg); }
+  40% { transform: translateX(6px) rotate(1deg); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+.animate-shake {
+  animation: shake 0.38s ease-in-out;
+}
+
+@keyframes mistFloat {
+  0%, 100% {
+    transform: translate(0px, 0px) scale(1);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translate(14px, -18px) scale(1.08);
+    opacity: 0.68;
+  }
+}
+
+.animate-mist {
+  animation: mistFloat 9s ease-in-out infinite;
+}
+
+.animate-mist-slow {
+  animation: mistFloat 13s ease-in-out infinite reverse;
+}
+
+@keyframes stickerBob {
+  0%, 100% {
+    transform: translateY(0px) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-4px) rotate(2deg);
+  }
+}
+
+.animate-sticker-bob {
+  animation: stickerBob 2.8s ease-in-out infinite;
+}
+
+/* Leaflet map moody dark theme */
+.leaflet-container {
+  font-family: var(--font-sans) !important;
+  z-index: 10;
+  background: #120B1E;
+}
+
+.leaflet-tile-pane {
+  filter: brightness(0.84) contrast(1.08) saturate(0.85) hue-rotate(-10deg);
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: #1B112B !important;
+  color: #F5EEFF !important;
+  border: 1px solid rgba(216, 180, 254, 0.22);
+}
+
+.leaflet-popup-close-button {
+  color: #C4B5FD !important;
+}

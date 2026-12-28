@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <rect width="200" height="200" rx="32" fill="#F5F3FF"/>
+  <!-- Cute Zzz sleep letters -->
+  <text x="136" y="48" font-size="22" font-weight="900" fill="#8B5CF6" font-family="sans-serif">Z</text>
+  <text x="156" y="34" font-size="16" font-weight="900" fill="#A78BFA" font-family="sans-serif">z</text>
+  <text x="170" y="24" font-size="12" font-weight="900" fill="#C4B5FD" font-family="sans-serif">z</text>
+  <path d="M40 38 c-4-6-13-2-10 5 c2 5 10 10 10 10 s8-5 10-10 c3-7-6-11-10-5z" fill="#FB7185"/>
+
+  <!-- Round full belly pillow -->
+  <ellipse cx="100" cy="156" rx="76" ry="20" fill="#DDD6FE" opacity="0.6"/>
+
+  <!-- Gray Mochi Cat curled sleeping -->
+  <g stroke="#3A2A27" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M24 126 C22 86 52 72 82 82 C108 90 116 116 112 146 C106 164 32 164 24 126 Z" fill="#C9BEB9"/>
+    <path d="M34 92 L34 68 L56 80" fill="#C9BEB9"/>
+    <path d="M76 80 L94 68 L94 92" fill="#C9BEB9"/>
+  </g>
+  <path d="M56 82 L55 94 M65 81 L65 94 M74 82 L75 94" stroke="#8C7E79" stroke-width="4" stroke-linecap="round"/>
+  <!-- Sleeping peaceful U eyes -->
+  <path d="M44 114 Q51 120 58 114 M72 114 Q79 120 86 114" fill="none" stroke="#3A2A27" stroke-width="3.8" stroke-linecap="round"/>
+  <ellipse cx="42" cy="123" rx="7.5" ry="4.5" fill="#F9A8B8"/>
+  <ellipse cx="88" cy="123" rx="7.5" ry="4.5" fill="#F9A8B8"/>
+  <path d="M62 124 Q65 128 68 124" fill="none" stroke="#3A2A27" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- White Mochi Cat resting head on Gray Cat -->
+  <g stroke="#3A2A27" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M96 128 C98 92 124 80 150 88 C172 96 180 120 174 148 C168 164 102 164 96 128 Z" fill="#FFFFFF"/>
+    <path d="M108 94 L112 72 L130 84" fill="#FFFFFF"/>
+    <path d="M148 86 L168 74 L166 98" fill="#FFFFFF"/>
+  </g>
+  <path d="M116 118 Q123 124 130 118 M142 118 Q149 124 156 118" fill="none" stroke="#3A2A27" stroke-width="3.8" stroke-linecap="round"/>
+  <ellipse cx="114" cy="127" rx="7.5" ry="4.5" fill="#F9A8B8"/>
+  <ellipse cx="158" cy="127" rx="7.5" ry="4.5" fill="#F9A8B8"/>
+  <circle cx="136" cy="128" r="3" fill="#FB7185"/>
+</svg>

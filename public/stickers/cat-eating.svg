@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <rect width="200" height="200" rx="32" fill="#FFFDFC"/>
+  <!-- Floating little hearts & sparkles -->
+  <path d="M40 34 c-4-6-13-2-10 5 c2 5 10 10 10 10 s8-5 10-10 c3-7-6-11-10-5z" fill="#F43F5E"/>
+  <path d="M162 28 c-3-5-10-2-8 4 c2 4 8 8 8 8 s6-4 8-8 c2-6-5-9-8-4z" fill="#FB7185"/>
+  <path d="M100 24 l2.5 5 5.5 1 -4 4 1 5.5 -5-2.8 -5 2.8 1-5.5 -4-4 5.5-1z" fill="#FBBF24"/>
+
+  <!-- Steam curls rising from bowl -->
+  <path d="M84 114 Q79 102 86 92" fill="none" stroke="#F4A261" stroke-width="3.5" stroke-linecap="round" opacity="0.75"/>
+  <path d="M100 110 Q95 96 102 84" fill="none" stroke="#F4A261" stroke-width="3.5" stroke-linecap="round" opacity="0.75"/>
+  <path d="M116 114 Q111 102 118 92" fill="none" stroke="#F4A261" stroke-width="3.5" stroke-linecap="round" opacity="0.75"/>
+
+  <!-- Left Cat (Gray Tabby Mochi) -->
+  <g stroke="#3A2A27" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M26 76 C22 50 42 40 52 54 C62 48 76 50 84 62 C94 74 96 98 90 118 C82 134 34 134 26 118 C18 102 22 88 26 76 Z" fill="#C9BEB9"/>
+    <!-- Left ear -->
+    <path d="M32 62 L28 42 L48 52" fill="#C9BEB9"/>
+    <path d="M72 56 L84 42 L86 64" fill="#C9BEB9"/>
+  </g>
+  <!-- Forehead stripes -->
+  <path d="M52 54 L50 65 M60 53 L60 65 M68 55 L70 65" stroke="#8C7E79" stroke-width="4" stroke-linecap="round"/>
+  <!-- Happy closed eyes -->
+  <path d="M39 86 Q45 80 51 86" fill="none" stroke="#3A2A27" stroke-width="4" stroke-linecap="round"/>
+  <path d="M64 86 Q70 80 76 86" fill="none" stroke="#3A2A27" stroke-width="4" stroke-linecap="round"/>
+  <!-- Pink blush cheeks -->
+  <ellipse cx="36" cy="96" rx="8" ry="5.5" fill="#F9A8B8" opacity="0.85"/>
+  <ellipse cx="78" cy="96" rx="8" ry="5.5" fill="#F9A8B8" opacity="0.85"/>
+  <!-- Mouth slurping -->
+  <circle cx="57" cy="97" r="4.5" fill="#F43F5E" stroke="#3A2A27" stroke-width="2.5"/>
+
+  <!-- Right Cat (White Mochi) -->
+  <g stroke="#3A2A27" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M114 62 C122 50 136 48 146 54 C156 40 176 50 172 76 C176 88 180 102 172 118 C164 134 116 134 108 118 C102 98 104 74 114 62 Z" fill="#FFFFFF"/>
+    <path d="M114 64 L116 42 L128 56" fill="#FFFFFF"/>
+    <path d="M152 52 L172 42 L168 62" fill="#FFFFFF"/>
+  </g>
+  <!-- Happy eyes -->
+  <path d="M123 86 Q129 80 135 86" fill="none" stroke="#3A2A27" stroke-width="4" stroke-linecap="round"/>
+  <path d="M148 86 Q154 80 160 86" fill="none" stroke="#3A2A27" stroke-width="4" stroke-linecap="round"/>
+  <!-- Blush -->
+  <ellipse cx="121" cy="96" rx="8" ry="5.5" fill="#F9A8B8" opacity="0.85"/>
+  <ellipse cx="163" cy="96" rx="8" ry="5.5" fill="#F9A8B8" opacity="0.85"/>
+  <path d="M137 94 Q142 100 147 94" fill="none" stroke="#3A2A27" stroke-width="3.2" stroke-linecap="round"/>
+
+  <!-- Noodles pulled up -->
+  <path d="M58 100 Q72 116 86 130 M64 106 Q80 116 94 130 M138 100 Q124 116 112 130" fill="none" stroke="#FDE047" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M58 100 Q72 116 86 130 M138 100 Q124 116 112 130" fill="none" stroke="#D97706" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>
+
+  <!-- Chopsticks -->
+  <path d="M142 106 L112 128 M148 112 L116 132" stroke="#78350F" stroke-width="3.5" stroke-linecap="round"/>
+
+  <!-- Big Steaming Noodle Bowl -->
+  <path d="M52 130 L148 130 C146 164 126 178 100 178 C74 178 54 164 52 130 Z" fill="#FB7185" stroke="#3A2A27" stroke-width="4.5" stroke-linejoin="round"/>
+  <ellipse cx="100" cy="130" rx="48" ry="12" fill="#FEF3C7" stroke="#3A2A27" stroke-width="4"/>
+  <!-- Toppings: egg & green onion -->
+  <ellipse cx="84" cy="129" rx="10" ry="5.5" fill="#FFFFFF" stroke="#3A2A27" stroke-width="2"/>
+  <circle cx="84" cy="129" r="3.5" fill="#F59E0B"/>
+  <circle cx="114" cy="128" r="3.5" fill="#10B981"/>
+  <circle cx="122" cy="131" r="3" fill="#10B981"/>
+  <!-- Bowl foot -->
+  <rect x="78" y="176" width="44" height="8" rx="4" fill="#E11D48" stroke="#3A2A27" stroke-width="3.5"/>
+  <!-- Cute little paws holding bowl -->
+  <ellipse cx="56" cy="138" rx="11" ry="8" fill="#C9BEB9" stroke="#3A2A27" stroke-width="4"/>
+  <ellipse cx="144" cy="138" rx="11" ry="8" fill="#FFFFFF" stroke="#3A2A27" stroke-width="4"/>
+</svg>
