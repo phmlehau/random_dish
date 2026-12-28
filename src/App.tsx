@@ -5,9 +5,9 @@ import {
   Disc3,
   Flame,
   Heart,
-  Image as ImageIcon,
   Loader2,
   MapPin,
+  Menu,
   ShieldAlert,
 } from 'lucide-react'
 import { AppTab, FoodPlace, HistoryEntry, MenuItem, SelectedArea } from './types'
@@ -487,18 +487,9 @@ export function App() {
             </div>
 
             <div className="flex items-center gap-1.5">
-              {/* Wallpaper Button (for girlfriend photo!) */}
-              <button
-                onClick={() => setIsWallpaperModalOpen(true)}
-                title="Đổi ảnh nền người yêu"
-                className="p-2 rounded-xl bg-white/8 hover:bg-white/15 border border-purple-300/20 text-rose-200 transition cursor-pointer"
-              >
-                <ImageIcon className="w-4 h-4" />
-              </button>
-
               {/* Red Card Veto Counter Pill */}
               <button
-                onClick={() => setActiveTab('favorites')}
+                onClick={() => setIsWallpaperModalOpen(true)}
                 title="Số Thẻ Đỏ (lượt đổi ý) còn lại của buổi ăn này"
                 className={`px-2.5 py-1.5 rounded-xl border text-xs font-extrabold flex items-center gap-1.5 transition cursor-pointer ${
                   vetoesRemaining > 0
@@ -510,6 +501,16 @@ export function App() {
                 <span>
                   {vetoesRemaining}/{maxVetoes}
                 </span>
+              </button>
+
+              {/* Hamburger ☰ Menu / Settings Button */}
+              <button
+                onClick={() => setIsWallpaperModalOpen(true)}
+                title="Mở Cài đặt (Ảnh nền, Màu chữ, Độ trong, Luật chơi)"
+                aria-label="Mở menu cài đặt"
+                className="p-2 rounded-xl bg-white/10 hover:bg-white/20 border border-purple-300/25 text-[#FAF5FF] transition cursor-pointer"
+              >
+                <Menu className="w-4 h-4" />
               </button>
             </div>
           </div>
@@ -801,8 +802,29 @@ export function App() {
         <WallpaperModal
           isOpen={isWallpaperModalOpen}
           config={wallpaper}
+          avoidRecentEnabled={avoidRecentEnabled}
+          includeFavoritesInPool={includeFavoritesInPool}
+          maxVetoes={maxVetoes}
+          vetoesUsed={vetoesUsed}
+          hiddenCount={hiddenPlaceIds.length}
           onClose={() => setIsWallpaperModalOpen(false)}
           onChange={setWallpaper}
+          onToggleAvoidRecent={setAvoidRecentEnabled}
+          onToggleIncludeFavorites={setIncludeFavoritesInPool}
+          onChangeMaxVetoes={(val) => {
+            setMaxVetoes(val)
+            setVetoesUsed(0)
+            setVetoedIds([])
+          }}
+          onResetSessionVetoes={() => {
+            setVetoesUsed(0)
+            setVetoedIds([])
+            showToast('🟥 Đã nạp đầy Thẻ Đỏ cho buổi hẹn mới!')
+          }}
+          onRestoreHiddenPlaces={() => {
+            setHiddenPlaceIds([])
+            showToast('✨ Đã khôi phục toàn bộ quán từng ẩn!')
+          }}
         />
       </div>
     </div>
