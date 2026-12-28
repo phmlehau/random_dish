@@ -8,9 +8,19 @@ import {
   Loader2,
   MapPin,
   Menu,
+  MessageCircle,
   ShieldAlert,
 } from 'lucide-react'
-import { AppTab, FoodPlace, HistoryEntry, MenuItem, SelectedArea } from './types'
+import {
+  AppTab,
+  FoodPlace,
+  FriendContact,
+  FriendRequest,
+  HistoryEntry,
+  MenuItem,
+  SelectedArea,
+  UserProfile,
+} from './types'
 import { FUNNY_VETO_LINES, getSeedPlacesForArea, PRESET_AREAS } from './data/curatedPlaces'
 import { HEADER_STICKER_CYCLE } from './data/stickerPack'
 import {
@@ -25,6 +35,14 @@ import {
   WEATHER_PRESETS,
   WeatherCondition,
 } from './services/weatherService'
+import {
+  loadOrCreateProfile,
+  normalizeFriendCode,
+  sendChatMessage,
+  subscribeFriends,
+  subscribeIncomingRequests,
+  syncUserProfileToCloud,
+} from './services/chatService'
 import { AreaMapModal } from './components/AreaMapModal'
 import { DecisionModal } from './components/DecisionModal'
 import { MenuDrawerModal } from './components/MenuDrawerModal'
@@ -32,6 +50,7 @@ import { isLightHexColor, WallpaperConfig, WallpaperModal } from './components/W
 import { SwipeMatchTab } from './components/SwipeMatchTab'
 import { LuckyWheelTab } from './components/LuckyWheelTab'
 import { MoodWeatherTab } from './components/MoodWeatherTab'
+import { ChatFriendsTab } from './components/ChatFriendsTab'
 import { FavoritesHistoryTab } from './components/FavoritesHistoryTab'
 
 const STORAGE_KEYS = {
@@ -101,6 +120,14 @@ export function App() {
   })
   const [isWallpaperModalOpen, setIsWallpaperModalOpen] = useState(false)
   const [headerStickerIdx, setHeaderStickerIdx] = useState(0)
+
+  // Chat, Friends & PWA Install state
+  const [myProfile, setMyProfile] = useState<UserProfile>(() => loadOrCreateProfile())
+  const [friends, setFriends] = useState<FriendContact[]>([])
+  const [incomingRequests, setIncomingRequests] = useState<FriendRequest[]>([])
+  const [fbSessionKey, setFbSessionKey] = useState(0)
+  const [prefilledFriendCode, setPrefilledFriendCode] = useState<string | null>(null)
+  const [deferredInstallPrompt, setDeferredInstallPrompt] = useState<any>(null)
 
   const [avoidRecentEnabled, setAvoidRecentEnabled] = useState(true)
   const [includeFavoritesInPool, setIncludeFavoritesInPool] = useState(true)
@@ -226,6 +253,42 @@ export function App() {
   useEffect(() => {
     refreshAreaData(selectedArea)
   }, [selectedArea, refreshAreaData])
+
+  // Detect ?addFriend=MEO-XXXX in URL (when scanned by phone camera!)
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const addCode = params.get('addFriend')
+    if (addCode) {
+      const normalized = normalizeFriendCode(addCode)
+      if (normalized) {
+        setPrefilledFriendCode(normalized)
+        setActiveTab('chat')
+        showToast(`📷 Đã nhận mã kết bạn ${normalized}! Bấm "Kết bạn" để gửi lời mời nhé~`)
+      }
+      window.history.replaceState({}, '', window.location.pathname)
+    }
+  }, [showToast])
+
+  // Capture PWA Install prompt (Android/Chrome/Edge)
+  useEffect(() => {
+    const handler = (e: Event) => {
+      e.preventDefault()
+      setDeferredInstallPrompt(e)
+    }
+    window.addEventListener('beforeinstallprompt', handler)
+    return () => window.removeEventListener('beforeinstallprompt', handler)
+  }, [])
+
+  // Subscribe to Firebase incoming friend requests & friends list
+  useEffect(() => {
+    syncUserProfileToCloud(myProfile).catch(() => undefined)
+    const unsubReq = subscribeIncomingRequests(myProfile.code, setIncomingRequests)
+    const unsubFriends = subscribeFriends(myProfile.code, setFriends)
+    return () => {
+      unsubReq()
+      unsubFriends()
+    }
+  }, [myProfile.code, fbSessionKey])
 
   // Recently eaten place IDs (last 3 days)
   const recentPlaceIds = useMemo(() => {
@@ -686,6 +749,20 @@ export function App() {
             />
           )}
 
+          {activeTab === 'chat' && (
+            <ChatFriendsTab
+              myProfile={myProfile}
+              friends={friends}
+              incomingRequests={incomingRequests}
+              shareablePlaces={[...favorites, ...activePlaces]}
+              prefilledFriendCode={prefilledFriendCode}
+              onClearPrefilledCode={() => setPrefilledFriendCode(null)}
+              onUpdateProfile={setMyProfile}
+              onFirebaseConnected={() => setFbSessionKey((k) => k + 1)}
+              onShowToast={showToast}
+            />
+          )}
+
           {activeTab === 'favorites' && (
             <FavoritesHistoryTab
               favorites={favorites}
@@ -727,13 +804,14 @@ export function App() {
           )}
         </main>
 
-        {/* Bottom Translucent Velvet Navigation Bar */}
-        <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-30 glass-chrome border-t border-purple-300/18 px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] grid grid-cols-4 gap-1 shadow-[0_-8px_28px_rgba(0,0,0,0.4)]">
+        {/* Bottom Translucent Velvet Navigation Bar (5 Tabs) */}
+        <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-30 glass-chrome border-t border-purple-300/18 px-1.5 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] grid grid-cols-5 gap-1 shadow-[0_-8px_28px_rgba(0,0,0,0.4)]">
           {(
             [
-              ['swipe', 'Quẹt Match', Flame],
-              ['wheel', 'Vòng Quay', Disc3],
+              ['swipe', 'Quẹt', Flame],
+              ['wheel', 'Quay', Disc3],
               ['mood', 'Thời Tiết', CloudSun],
+              ['chat', 'Nhắn Tin', MessageCircle],
               ['favorites', 'Quán Tủ', Heart],
             ] as [AppTab, string, React.FC<{ className?: string }>][]
           ).map(([id, label, Icon]) => {
@@ -742,16 +820,21 @@ export function App() {
               <button
                 key={id}
                 onClick={() => setActiveTab(id)}
-                className={`py-2 px-1 rounded-2xl flex flex-col items-center justify-center gap-1 transition cursor-pointer relative ${
+                className={`py-2 px-0.5 rounded-2xl flex flex-col items-center justify-center gap-1 transition cursor-pointer relative ${
                   active
                     ? 'text-rose-300 bg-gradient-to-b from-rose-500/20 to-purple-600/20 border border-rose-400/30 shadow-sm'
                     : 'text-[#9F8DB8] hover:text-[#FAF5FF]'
                 }`}
               >
                 <Icon className={`w-5 h-5 ${active ? 'stroke-[2.5]' : 'stroke-[2]'}`} />
-                <span className="text-[11px] font-extrabold leading-none">{label}</span>
+                <span className="text-[10px] font-extrabold leading-none">{label}</span>
+                {id === 'chat' && incomingRequests.length > 0 && (
+                  <span className="absolute top-1 right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-extrabold flex items-center justify-center shadow-sm animate-bounce">
+                    {incomingRequests.length}
+                  </span>
+                )}
                 {id === 'favorites' && favorites.length > 0 && (
-                  <span className="absolute top-1 right-4 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-extrabold flex items-center justify-center shadow-sm">
+                  <span className="absolute top-1 right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-purple-500 text-white text-[9px] font-extrabold flex items-center justify-center shadow-sm">
                     {favorites.length}
                   </span>
                 )}
@@ -796,6 +879,22 @@ export function App() {
           }}
           onEnsureAddress={handleEnsureExactAddress}
           onDeletePlace={handleHideBadPlace}
+          onShareToChat={async (p) => {
+            if (friends.length > 0) {
+              try {
+                await sendChatMessage(myProfile, friends[0], { type: 'place', place: p })
+                setDecision(null)
+                setActiveTab('chat')
+                showToast(`💬 Đã gửi quán "${p.name}" rủ ${friends[0].name} đi ăn!`)
+              } catch {
+                showToast('Không gửi được tin nhắn — kiểm tra kết nối Firebase nhé!')
+              }
+            } else {
+              setDecision(null)
+              setActiveTab('chat')
+              showToast('💬 Hãy quét mã QR kết bạn trước rồi gửi quán rủ đi ăn nhé!')
+            }
+          }}
         />
 
         <MenuDrawerModal
@@ -828,6 +927,13 @@ export function App() {
           maxVetoes={maxVetoes}
           vetoesUsed={vetoesUsed}
           hiddenCount={hiddenPlaceIds.length}
+          canInstallPwa={Boolean(deferredInstallPrompt)}
+          onInstallPwa={async () => {
+            if (!deferredInstallPrompt) return
+            deferredInstallPrompt.prompt()
+            await deferredInstallPrompt.userChoice
+            setDeferredInstallPrompt(null)
+          }}
           onClose={() => setIsWallpaperModalOpen(false)}
           onChange={setWallpaper}
           onToggleAvoidRecent={setAvoidRecentEnabled}

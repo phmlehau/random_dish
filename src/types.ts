@@ -61,7 +61,42 @@ export interface HistoryEntry {
   vetoesUsed: number
 }
 
-export type AppTab = 'swipe' | 'wheel' | 'mood' | 'favorites'
+export type AppTab = 'swipe' | 'wheel' | 'mood' | 'chat' | 'favorites'
+
+export interface UserProfile {
+  code: string
+  name: string
+  avatarSticker: string
+}
+
+export interface FriendRequest {
+  fromCode: string
+  fromName: string
+  fromAvatar: string
+  createdAt: number
+}
+
+export interface FriendContact {
+  code: string
+  name: string
+  avatarSticker: string
+  roomId: string
+  since: number
+  lastMessage?: string
+  lastAt?: number
+}
+
+export interface ChatMessage {
+  id: string
+  senderCode: string
+  senderName: string
+  senderAvatar: string
+  type: 'text' | 'sticker' | 'place' | 'system'
+  text?: string
+  stickerUrl?: string
+  place?: Pick<FoodPlace, 'id' | 'name' | 'dishType' | 'address' | 'area' | 'emoji' | 'lat' | 'lng' | 'priceLevel' | 'category' | 'googleMapsUrl'>
+  createdAt: number
+}
 
 export const CATEGORY_META: Record<
   FoodCategory,

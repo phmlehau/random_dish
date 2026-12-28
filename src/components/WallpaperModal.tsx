@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react'
 import {
+  Download,
   ImagePlus,
   Palette,
   RotateCcw,
@@ -32,6 +33,8 @@ interface WallpaperModalProps {
   maxVetoes: number
   vetoesUsed: number
   hiddenCount: number
+  canInstallPwa: boolean
+  onInstallPwa: () => void
   onClose: () => void
   onChange: (next: WallpaperConfig) => void
   onToggleAvoidRecent: (val: boolean) => void
@@ -75,6 +78,8 @@ export const WallpaperModal: React.FC<WallpaperModalProps> = ({
   maxVetoes,
   vetoesUsed,
   hiddenCount,
+  canInstallPwa,
+  onInstallPwa,
   onClose,
   onChange,
   onToggleAvoidRecent,
@@ -505,6 +510,33 @@ export const WallpaperModal: React.FC<WallpaperModalProps> = ({
           ) : (
             /* GENERAL & RULES SECTION */
             <div className="space-y-3">
+              {/* Install PWA App Card */}
+              <div className="bg-gradient-to-r from-rose-500/20 to-purple-600/20 rounded-2xl border border-rose-300/35 p-3.5 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <div className="text-xs font-extrabold text-[#FAF5FF] flex items-center gap-1.5">
+                      <Download className="w-3.5 h-3.5 text-rose-300" />
+                      Cài app về màn hình chính điện thoại
+                    </div>
+                    <div className="text-[11px] text-[#DFCEF0] mt-0.5 leading-snug">
+                      {canInstallPwa
+                        ? 'Bấm nút dưới để cài thẳng icon mèo ra màn hình chính!'
+                        : 'iPhone (Safari): bấm Chia sẻ ⬆️ → "Thêm vào MH chính". Android (Chrome): bấm ⋮ → "Cài đặt ứng dụng".'}
+                    </div>
+                  </div>
+                </div>
+                {canInstallPwa && (
+                  <button
+                    type="button"
+                    onClick={onInstallPwa}
+                    className="w-full py-2 rounded-xl bg-gradient-to-r from-rose-500 to-purple-600 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer shadow-md"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    Cài đặt ứng dụng ngay
+                  </button>
+                )}
+              </div>
+
               {/* Toggle Anti-repeat */}
               <div className="bg-black/30 rounded-2xl border border-purple-300/20 p-3.5 flex items-center justify-between gap-2">
                 <div>

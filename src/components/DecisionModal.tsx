@@ -7,6 +7,7 @@ import {
   ExternalLink,
   Heart,
   MapPin,
+  MessageCircle,
   Navigation,
   ShieldAlert,
   Sparkles,
@@ -41,6 +42,7 @@ interface DecisionModalProps {
   onOpenMenu: (place: FoodPlace) => void
   onEnsureAddress: (place: FoodPlace) => void
   onDeletePlace: (place: FoodPlace) => void
+  onShareToChat?: (place: FoodPlace) => void
 }
 
 const MODE_LABELS: Record<'swipe' | 'wheel' | 'mood' | 'manual', string> = {
@@ -65,6 +67,7 @@ export const DecisionModal: React.FC<DecisionModalProps> = ({
   onOpenMenu,
   onEnsureAddress,
   onDeletePlace,
+  onShareToChat,
 }) => {
   const [copied, setCopied] = useState(false)
   const [shakeBlocked, setShakeBlocked] = useState(false)
@@ -272,7 +275,7 @@ export const DecisionModal: React.FC<DecisionModalProps> = ({
             </div>
           </div>
 
-          {/* Google Maps & Menu Actions */}
+          {/* Google Maps, Menu & Share to Chat Actions */}
           <div className="grid grid-cols-3 gap-2">
             <a
               href={dirUrl}
@@ -290,15 +293,25 @@ export const DecisionModal: React.FC<DecisionModalProps> = ({
               <UtensilsCrossed className="w-3.5 h-3.5 shrink-0" />
               Xem Menu
             </button>
-            <a
-              href={searchUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="py-2.5 px-2 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 font-bold text-[11px] flex items-center justify-center gap-1 border border-purple-400/35 transition"
-            >
-              <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-              Review
-            </a>
+            {onShareToChat ? (
+              <button
+                onClick={() => onShareToChat(place)}
+                className="py-2.5 px-2 rounded-xl bg-purple-500/25 hover:bg-purple-500/35 text-purple-100 font-bold text-[11px] flex items-center justify-center gap-1 border border-purple-400/40 transition cursor-pointer"
+              >
+                <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+                Gửi Chat
+              </button>
+            ) : (
+              <a
+                href={searchUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="py-2.5 px-2 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 font-bold text-[11px] flex items-center justify-center gap-1 border border-purple-400/35 transition"
+              >
+                <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                Review
+              </a>
+            )}
           </div>
 
           {/* Confirm + Save Favorite */}
