@@ -28,7 +28,7 @@ import {
 import { AreaMapModal } from './components/AreaMapModal'
 import { DecisionModal } from './components/DecisionModal'
 import { MenuDrawerModal } from './components/MenuDrawerModal'
-import { WallpaperConfig, WallpaperModal } from './components/WallpaperModal'
+import { isLightHexColor, WallpaperConfig, WallpaperModal } from './components/WallpaperModal'
 import { SwipeMatchTab } from './components/SwipeMatchTab'
 import { LuckyWheelTab } from './components/LuckyWheelTab'
 import { MoodWeatherTab } from './components/MoodWeatherTab'
@@ -82,7 +82,7 @@ export function App() {
   )
   const [menuPlace, setMenuPlace] = useState<FoodPlace | null>(null)
 
-  // Wallpaper & card transparency state
+  // Wallpaper, card transparency & text style state
   const [wallpaper, setWallpaper] = useState<WallpaperConfig>(() => {
     const saved = loadJson<Partial<WallpaperConfig>>(STORAGE_KEYS.WALLPAPER, {})
     return {
@@ -91,6 +91,8 @@ export function App() {
       blur: typeof saved.blur === 'number' ? saved.blur : 0,
       cardOpacity: typeof saved.cardOpacity === 'number' ? saved.cardOpacity : 0.34,
       cardBlur: typeof saved.cardBlur === 'number' ? saved.cardBlur : 0,
+      textColor: saved.textColor || '#FAF5FF',
+      textBoldness: typeof saved.textBoldness === 'number' ? saved.textBoldness : 2,
     }
   })
   const [isWallpaperModalOpen, setIsWallpaperModalOpen] = useState(false)
@@ -158,11 +160,29 @@ export function App() {
     }
     const alpha = Math.min(0.85, Math.max(0.05, wallpaper.cardOpacity ?? 0.34))
     const cBlur = Math.max(0, wallpaper.cardBlur ?? 0)
+    const tColor = wallpaper.textColor || '#FAF5FF'
+    const boldness = wallpaper.textBoldness ?? 2
+    const lightText = isLightHexColor(tColor)
+    const shadowRgb = lightText ? '0, 0, 0' : '255, 255, 255'
+
+    const textWeightMap: Record<number, number> = { 1: 500, 2: 600, 3: 700, 4: 800 }
+    const headingWeightMap: Record<number, number> = { 1: 600, 2: 700, 3: 800, 4: 900 }
+    const shadowMap: Record<number, string> = {
+      1: `0 1px 4px rgba(${shadowRgb}, 0.45)`,
+      2: `0 1px 8px rgba(${shadowRgb}, 0.78), 0 0 2px rgba(${shadowRgb}, 0.65)`,
+      3: `0 1px 10px rgba(${shadowRgb}, 0.92), 0 0 4px rgba(${shadowRgb}, 0.85)`,
+      4: `0 0 3px rgba(${shadowRgb}, 1), 0 1px 12px rgba(${shadowRgb}, 0.98), 0 0 6px rgba(${shadowRgb}, 0.95)`,
+    }
+
     const root = document.documentElement.style
     root.setProperty('--card-alpha', String(alpha))
     root.setProperty('--card-soft-alpha', String(Math.max(0.04, Math.round(alpha * 0.82 * 100) / 100)))
     root.setProperty('--card-chrome-alpha', String(Math.min(0.88, Math.round((alpha + 0.08) * 100) / 100)))
     root.setProperty('--card-blur', `${cBlur}px`)
+    root.setProperty('--app-text-color', tColor)
+    root.setProperty('--app-text-weight', String(textWeightMap[boldness] ?? 600))
+    root.setProperty('--app-heading-weight', String(headingWeightMap[boldness] ?? 800))
+    root.setProperty('--app-text-shadow', shadowMap[boldness] ?? shadowMap[2])
   }, [wallpaper])
 
   // Load real places + live weather whenever selectedArea changes
@@ -435,7 +455,11 @@ export function App() {
       </div>
 
       {/* App Shell */}
-      <div className="w-full max-w-[480px] min-h-screen flex flex-col relative z-10 sm:border-x sm:border-purple-300/15">
+      <div
+        className="w-full max-w-[480px] min-h-screen flex flex-col relative z-10 sm:border-x sm:border-purple-300/15 app-theme-text"
+        data-custom-text={wallpaper.textColor.toLowerCase() !== '#faf5ff' ? 'true' : 'false'}
+        data-weight-boost={wallpaper.textBoldness !== 2 ? 'true' : 'false'}
+      >
         {/* Sticky Top Translucent Velvet Header */}
         <header className="sticky top-0 z-30 glass-chrome border-b border-purple-300/18 px-4 pt-3.5 pb-3 space-y-2.5 shadow-[0_8px_28px_rgba(0,0,0,0.32)]">
           <div className="flex items-center justify-between gap-2">

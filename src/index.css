@@ -9,14 +9,61 @@
     --card-soft-alpha: 0.28;
     --card-chrome-alpha: 0.44;
     --card-blur: 0px;
+    --app-text-color: #FAF5FF;
+    --app-text-sub: #DFCEF0;
+    --app-text-weight: 600;
+    --app-heading-weight: 800;
+    --app-text-shadow: 0 1px 10px rgba(0, 0, 0, 0.85), 0 0 2px rgba(0, 0, 0, 0.8);
   }
 
   body {
     font-family: var(--font-sans);
     background-color: #090610;
-    color: #F5EEFF;
+    color: var(--app-text-color);
     overscroll-behavior-y: none;
   }
+}
+
+/* Global live text color & boldness customization over wallpapers */
+.app-theme-text {
+  color: var(--app-text-color);
+}
+
+.app-theme-text h1,
+.app-theme-text h2,
+.app-theme-text h3 {
+  font-weight: var(--app-heading-weight);
+  text-shadow: var(--app-text-shadow);
+}
+
+.app-theme-text p,
+.app-theme-text span,
+.app-theme-text a,
+.app-theme-text button,
+.app-theme-text div {
+  text-shadow: var(--app-text-shadow);
+}
+
+.app-theme-text[data-custom-text="true"] h2,
+.app-theme-text[data-custom-text="true"] h3,
+.app-theme-text[data-custom-text="true"] .text-\[\#FAF5FF\],
+.app-theme-text[data-custom-text="true"] .text-\[\#FFF1F2\],
+.app-theme-text[data-custom-text="true"] .text-\[\#F5EEFF\],
+.app-theme-text[data-custom-text="true"] .text-\[\#F3E8FF\],
+.app-theme-text[data-custom-text="true"] .text-\[\#E9D5FF\],
+.app-theme-text[data-custom-text="true"] .text-\[\#DFCEF0\],
+.app-theme-text[data-custom-text="true"] .text-\[\#D8C5EC\],
+.app-theme-text[data-custom-text="true"] .text-\[\#C9B9DB\],
+.app-theme-text[data-custom-text="true"] .text-\[\#C4B4D6\],
+.app-theme-text[data-custom-text="true"] .text-\[\#B8A8C9\] {
+  color: var(--app-text-color) !important;
+}
+
+.app-theme-text[data-weight-boost="true"] p,
+.app-theme-text[data-weight-boost="true"] span,
+.app-theme-text[data-weight-boost="true"] a,
+.app-theme-text[data-weight-boost="true"] button {
+  font-weight: var(--app-text-weight) !important;
 }
 
 .font-mystic {
