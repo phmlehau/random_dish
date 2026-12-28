@@ -391,47 +391,66 @@ export async function fetchNearbyPlacesOverpass(
   areaShortName: string
 ): Promise<FoodPlace[]> {
   const safeRadius = Math.min(Math.max(radiusMeters, 500), 5000)
-  // Broadened query: includes restaurants, fast_food, street_vendor, food_court, cafes, pubs/nhậu, bakeries, snack/drink stalls, and any node with cuisine tag!
-  const query = `
-[out:json][timeout:22];
+
+  const buildQuery = (rad: number, strictAddrOnServer: boolean) => {
+    const addrFilter = strictAddrOnServer ? '["addr:street"]' : ''
+    return `
+[out:json][timeout:18];
 (
-  node["amenity"~"^(restaurant|fast_food|cafe|food_court|ice_cream|street_vendor|pub|biergarten|bar)$"]["name"](around:${safeRadius},${lat},${lng});
-  way["amenity"~"^(restaurant|fast_food|cafe|food_court|ice_cream|street_vendor|pub|biergarten|bar)$"]["name"](around:${safeRadius},${lat},${lng});
-  node["shop"~"^(bakery|pastry|tea|coffee|beverages|ice_cream|confectionery|deli|food|seafood)$"]["name"](around:${safeRadius},${lat},${lng});
-  node["cuisine"]["name"](around:${safeRadius},${lat},${lng});
+  node["amenity"~"^(restaurant|fast_food|cafe|food_court|ice_cream|street_vendor|pub|biergarten|bar)$"]["name"]${addrFilter}(around:${rad},${lat},${lng});
+  way["amenity"~"^(restaurant|fast_food|cafe|food_court|ice_cream|street_vendor|pub|biergarten|bar)$"]["name"]${addrFilter}(around:${rad},${lat},${lng});
+  node["shop"~"^(bakery|pastry|tea|coffee|beverages|ice_cream|confectionery|deli|food|seafood)$"]["name"]${addrFilter}(around:${rad},${lat},${lng});
 );
-out center 240;
+out center 180;
 `
+  }
 
   const endpoints = [
     'https://overpass-api.de/api/interpreter',
     'https://overpass.kumi.systems/api/interpreter',
+    'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
   ]
 
-  let json: any = null
-  let lastError: unknown = null
+  const runOverpass = async (queryText: string): Promise<any | null> => {
+    for (const endpoint of endpoints) {
+      try {
+        const controller = new AbortController()
+        const timer = setTimeout(() => controller.abort(), 14000)
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: `data=${encodeURIComponent(queryText)}`,
+          signal: controller.signal,
+        })
+        clearTimeout(timer)
+        if (!res.ok) continue
+        const data = await res.json()
+        if (data && Array.isArray(data.elements)) return data
+      } catch {
+        // try next mirror
+      }
+    }
+    return null
+  }
 
-  for (const endpoint of endpoints) {
-    try {
-      const controller = new AbortController()
-      const timer = setTimeout(() => controller.abort(), 18000)
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: `data=${encodeURIComponent(query)}`,
-        signal: controller.signal,
-      })
-      clearTimeout(timer)
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      json = await res.json()
-      break
-    } catch (err) {
-      lastError = err
+  // Fast server-filtered query first (super fast even at 5km in HCMC/Hanoi!)
+  let json = await runOverpass(buildQuery(safeRadius, true))
+
+  // If 5km timed out across mirrors, retry with a tighter 2.5km radius so it never fails!
+  if (!json && safeRadius > 2500) {
+    json = await runOverpass(buildQuery(2500, true))
+  }
+
+  // If very few results had addr:street in a quiet town, fallback to broader query within 2.5km
+  if (json && Array.isArray(json.elements) && json.elements.length < 5) {
+    const broader = await runOverpass(buildQuery(Math.min(safeRadius, 2500), false))
+    if (broader && broader.elements.length > json.elements.length) {
+      json = broader
     }
   }
 
   if (!json || !Array.isArray(json.elements)) {
-    throw lastError || new Error('Không lấy được dữ liệu quán ăn quanh khu vực này')
+    throw new Error('Máy chủ bản đồ đang bận, thử bấm Quét lại sau vài giây nhé!')
   }
 
   const seenNames = new Set<string>()

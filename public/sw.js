@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chon-mon-an-nao-v1'
+const CACHE_NAME = 'chon-mon-an-nao-v2'
 const STATIC_ASSETS = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png']
 
 self.addEventListener('install', (event) => {
