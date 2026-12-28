@@ -80,6 +80,16 @@ export function saveProfile(profile: UserProfile): void {
   localStorage.setItem(STORAGE_PROFILE_KEY, JSON.stringify(profile))
 }
 
+const DEFAULT_FIREBASE_CONFIG: FirebaseConfigInput = {
+  apiKey: 'AIzaSyDnsYDvUJrvju8r4OZ1Qcx-Y6JORbgMvm0',
+  authDomain: 'luv-3000.firebaseapp.com',
+  databaseURL: 'https://luv-3000-default-rtdb.asia-southeast1.firebasedatabase.app',
+  projectId: 'luv-3000',
+  storageBucket: 'luv-3000.firebasestorage.app',
+  messagingSenderId: '722360611070',
+  appId: '1:722360611070:web:ca04309d8635f5912a35af',
+}
+
 export function getEnvFirebaseConfig(): FirebaseConfigInput | null {
   const apiKey = import.meta.env.VITE_FIREBASE_API_KEY?.trim()
   const databaseURL = import.meta.env.VITE_FIREBASE_DATABASE_URL?.trim()
@@ -95,7 +105,7 @@ export function getEnvFirebaseConfig(): FirebaseConfigInput | null {
       appId: import.meta.env.VITE_FIREBASE_APP_ID?.trim(),
     }
   }
-  return null
+  return DEFAULT_FIREBASE_CONFIG
 }
 
 export function getSavedFirebaseConfig(): FirebaseConfigInput | null {
