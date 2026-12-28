@@ -427,9 +427,12 @@ export function App() {
 
   const loveDaysCount = useMemo(() => {
     if (!anniversaryDate) return null
-    const start = new Date(anniversaryDate)
-    if (Number.isNaN(start.getTime())) return null
-    const diff = Math.floor((Date.now() - start.getTime()) / (1000 * 60 * 60 * 24))
+    const parts = anniversaryDate.split('-').map(Number)
+    if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) return null
+    const start = new Date(parts[0], parts[1] - 1, parts[2])
+    const now = new Date()
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+    const diff = Math.round((today.getTime() - start.getTime()) / (1000 * 60 * 60 * 24))
     return diff >= 0 ? diff + 1 : null
   }, [anniversaryDate])
 

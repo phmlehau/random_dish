@@ -556,29 +556,146 @@ export const WallpaperModal: React.FC<WallpaperModalProps> = ({
                 )}
               </div>
 
-              {/* Love Day Counter (Anniversary Date) */}
-              <div className="bg-black/30 rounded-2xl border border-pink-300/25 p-3.5 space-y-2">
-                <div className="text-xs font-extrabold text-[#FAF5FF] flex items-center gap-1.5">
-                  <Heart className="w-3.5 h-3.5 text-rose-400 fill-rose-400" />
-                  Đếm ngày yêu nhau (đồng bộ 2 máy)
-                </div>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="date"
-                    value={anniversaryDate}
-                    onChange={(e) => onChangeAnniversaryDate(e.target.value)}
-                    className="flex-1 px-3 py-2 text-xs bg-black/45 border border-purple-300/25 rounded-xl text-white focus:outline-none focus:border-rose-400"
-                  />
+              {/* Love Day Counter (Anniversary Date) — Ngày / Tháng / Năm */}
+              <div className="bg-black/30 rounded-2xl border border-pink-300/25 p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-xs font-extrabold text-[#FAF5FF] flex items-center gap-1.5">
+                    <Heart className="w-3.5 h-3.5 text-rose-400 fill-rose-400" />
+                    Đếm ngày yêu nhau (Ngày / Tháng / Năm)
+                  </div>
                   {anniversaryDate && (
                     <button
                       type="button"
                       onClick={() => onChangeAnniversaryDate('')}
-                      className="px-2.5 py-2 rounded-xl bg-white/10 text-xs text-rose-200 font-bold cursor-pointer"
+                      className="px-2 py-0.5 rounded-lg bg-white/10 hover:bg-white/15 text-[10px] text-rose-200 font-bold cursor-pointer"
                     >
                       Xóa
                     </button>
                   )}
                 </div>
+                {(() => {
+                  const now = new Date()
+                  const currentYear = now.getFullYear()
+                  const parts = anniversaryDate ? anniversaryDate.split('-').map(Number) : []
+                  const selYear = parts.length === 3 && !Number.isNaN(parts[0]) ? parts[0] : ''
+                  const selMonth = parts.length === 3 && !Number.isNaN(parts[1]) ? parts[1] : ''
+                  const selDay = parts.length === 3 && !Number.isNaN(parts[2]) ? parts[2] : ''
+
+                  const activeYear = typeof selYear === 'number' ? selYear : currentYear
+                  const activeMonth = typeof selMonth === 'number' ? selMonth : now.getMonth() + 1
+                  const maxDays = new Date(activeYear, activeMonth, 0).getDate()
+
+                  const updateParts = (nextDay: number, nextMonth: number, nextYear: number) => {
+                    const maxD = new Date(nextYear, nextMonth, 0).getDate()
+                    const clampedD = Math.min(nextDay, maxD)
+                    const yyyy = String(nextYear).padStart(4, '0')
+                    const mm = String(nextMonth).padStart(2, '0')
+                    const dd = String(clampedD).padStart(2, '0')
+                    onChangeAnniversaryDate(`${yyyy}-${mm}-${dd}`)
+                  }
+
+                  const years = Array.from({ length: currentYear - 1999 }, (_, i) => currentYear - i)
+                  const months = Array.from({ length: 12 }, (_, i) => i + 1)
+                  const days = Array.from({ length: maxDays }, (_, i) => i + 1)
+
+                  return (
+                    <>
+                      <div className="grid grid-cols-3 gap-2">
+                        <div>
+                          <label className="block text-[10px] font-bold text-[#C4B4D6] mb-1">
+                            Ngày
+                          </label>
+                          <select
+                            value={selDay}
+                            onChange={(e) => {
+                              const d = Number(e.target.value)
+                              if (!d) return
+                              updateParts(d, activeMonth, activeYear)
+                            }}
+                            className="w-full px-2.5 py-2 text-xs font-bold bg-black/55 border border-purple-300/25 rounded-xl text-white focus:outline-none focus:border-rose-400 cursor-pointer"
+                          >
+                            <option value="" className="bg-[#180E29]">
+                              -- Ngày --
+                            </option>
+                            {days.map((d) => (
+                              <option key={d} value={d} className="bg-[#180E29]">
+                                {String(d).padStart(2, '0')}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <div>
+                          <label className="block text-[10px] font-bold text-[#C4B4D6] mb-1">
+                            Tháng
+                          </label>
+                          <select
+                            value={selMonth}
+                            onChange={(e) => {
+                              const m = Number(e.target.value)
+                              if (!m) return
+                              updateParts(
+                                typeof selDay === 'number' ? selDay : now.getDate(),
+                                m,
+                                activeYear
+                              )
+                            }}
+                            className="w-full px-2.5 py-2 text-xs font-bold bg-black/55 border border-purple-300/25 rounded-xl text-white focus:outline-none focus:border-rose-400 cursor-pointer"
+                          >
+                            <option value="" className="bg-[#180E29]">
+                              -- Tháng --
+                            </option>
+                            {months.map((m) => (
+                              <option key={m} value={m} className="bg-[#180E29]">
+                                Tháng {String(m).padStart(2, '0')}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <div>
+                          <label className="block text-[10px] font-bold text-[#C4B4D6] mb-1">
+                            Năm
+                          </label>
+                          <select
+                            value={selYear}
+                            onChange={(e) => {
+                              const y = Number(e.target.value)
+                              if (!y) return
+                              updateParts(
+                                typeof selDay === 'number' ? selDay : now.getDate(),
+                                activeMonth,
+                                y
+                              )
+                            }}
+                            className="w-full px-2.5 py-2 text-xs font-bold bg-black/55 border border-purple-300/25 rounded-xl text-white focus:outline-none focus:border-rose-400 cursor-pointer"
+                          >
+                            <option value="" className="bg-[#180E29]">
+                              -- Năm --
+                            </option>
+                            {years.map((y) => (
+                              <option key={y} value={y} className="bg-[#180E29]">
+                                {y}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+
+                      {typeof selDay === 'number' &&
+                        typeof selMonth === 'number' &&
+                        typeof selYear === 'number' && (
+                          <div className="text-[11px] font-bold text-pink-200 bg-rose-500/15 border border-rose-300/25 rounded-xl px-3 py-1.5 flex items-center justify-between">
+                            <span>
+                              💕 Ngày bắt đầu: {String(selDay).padStart(2, '0')}/
+                              {String(selMonth).padStart(2, '0')}/{selYear}
+                            </span>
+                            <span className="text-[10px] text-rose-200/80">Đồng bộ 2 máy</span>
+                          </div>
+                        )}
+                    </>
+                  )
+                })()}
               </div>
 
               {/* Girlfriend Dislikes / Allergies Blacklist */}
