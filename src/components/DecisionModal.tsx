@@ -32,6 +32,7 @@ import {
   buildShopeeFoodReviewUrl,
   CoupleRating,
 } from '../services/ratingService'
+import { WHO_PAYS_OPTIONS } from '../services/coupleSyncService'
 
 interface DecisionModalProps {
   place: FoodPlace | null
@@ -44,7 +45,7 @@ interface DecisionModalProps {
   rating?: CoupleRating
   onRatePlace: (place: FoodPlace, stars: number, note?: string) => void
   onClose: () => void
-  onConfirmGo: (place: FoodPlace) => void
+  onConfirmGo: (place: FoodPlace, paidBy?: string) => void
   onVeto: (place: FoodPlace) => void
   onToggleFavorite: (place: FoodPlace) => void
   onOpenMenu: (place: FoodPlace) => void
@@ -82,6 +83,28 @@ export const DecisionModal: React.FC<DecisionModalProps> = ({
   const [copied, setCopied] = useState(false)
   const [shakeBlocked, setShakeBlocked] = useState(false)
   const [vetoNotice, setVetoNotice] = useState<string | null>(null)
+  const [whoPaysResult, setWhoPaysResult] = useState<string | null>(null)
+  const [isRollingPay, setIsRollingPay] = useState(false)
+
+  const handleRollWhoPays = () => {
+    if (isRollingPay) return
+    setIsRollingPay(true)
+    let ticks = 0
+    const interval = window.setInterval(() => {
+      const pick = WHO_PAYS_OPTIONS[Math.floor(Math.random() * WHO_PAYS_OPTIONS.length)]
+      setWhoPaysResult(pick.label)
+      ticks++
+      if (ticks >= 12) {
+        window.clearInterval(interval)
+        setIsRollingPay(false)
+        confetti({
+          particleCount: 40,
+          spread: 55,
+          origin: { y: 0.7 },
+        })
+      }
+    }, 95)
+  }
 
   useEffect(() => {
     if (!place) return
@@ -378,10 +401,30 @@ export const DecisionModal: React.FC<DecisionModalProps> = ({
             )}
           </div>
 
+          {/* Mini-Game: Who Pays Today? */}
+          <div className="bg-black/30 border border-amber-300/25 rounded-2xl p-3 flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <div className="text-[11px] font-extrabold text-amber-200">
+                🎲 Mini-game: Hôm nay ai bao?
+              </div>
+              <div className="text-xs font-bold text-[#FAF5FF] mt-0.5 truncate">
+                {whoPaysResult || 'Bấm quay thử kèo trả tiền siêu vui~'}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleRollWhoPays}
+              disabled={isRollingPay}
+              className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 text-white text-[11px] font-extrabold shrink-0 cursor-pointer disabled:opacity-60"
+            >
+              {isRollingPay ? 'Đang quay...' : whoPaysResult ? 'Quay lại' : 'Quay kèo!'}
+            </button>
+          </div>
+
           {/* Confirm + Save Favorite */}
           <div className="flex gap-2">
             <button
-              onClick={() => onConfirmGo(place)}
+              onClick={() => onConfirmGo(place, whoPaysResult || undefined)}
               className="flex-1 py-3.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-extrabold text-sm shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2 transition cursor-pointer"
             >
               <CheckCircle2 className="w-5 h-5" />

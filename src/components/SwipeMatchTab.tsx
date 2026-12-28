@@ -5,6 +5,7 @@ import {
   Heart,
   MapPin,
   RotateCcw,
+  Smartphone,
   Sparkles,
   Star,
   Trash2,
@@ -13,7 +14,7 @@ import {
   UtensilsCrossed,
   X,
 } from 'lucide-react'
-import { CATEGORY_META, FoodCategory, FoodPlace, PRICE_META } from '../types'
+import { CATEGORY_META, FoodCategory, FoodPlace, FriendContact, PRICE_META, UserProfile } from '../types'
 import {
   buildGoogleMapsSearchUrl,
   formatDistance,
@@ -25,11 +26,22 @@ import {
   buildShopeeFoodReviewUrl,
   CoupleRating,
 } from '../services/ratingService'
+import {
+  getSafePlaceKey,
+  OnlineSwipeRoom,
+  recordOnlineSwipe,
+  startOnlineSwipeRoom,
+  subscribeOnlineSwipeRoom,
+} from '../services/coupleSyncService'
 
 interface SwipeMatchTabProps {
   places: FoodPlace[]
   vetoedIds: string[]
   ratings: Record<string, CoupleRating>
+  myProfile: UserProfile
+  primaryFriend: FriendContact | null
+  areaShortName: string
+  onGoToChat: () => void
   onSelectResult: (place: FoodPlace, mode: 'swipe') => void
   onOpenMenu: (place: FoodPlace) => void
   onEnsureAddress: (place: FoodPlace) => void
@@ -54,12 +66,22 @@ export const SwipeMatchTab: React.FC<SwipeMatchTabProps> = ({
   places,
   vetoedIds,
   ratings,
+  myProfile,
+  primaryFriend,
+  areaShortName,
+  onGoToChat,
   onSelectResult,
   onOpenMenu,
   onEnsureAddress,
   onDeletePlace,
 }) => {
-  const [coupleMode, setCoupleMode] = useState(true)
+  const [playMode, setPlayMode] = useState<'couple_local' | 'couple_online' | 'solo'>('couple_local')
+  const coupleMode = playMode === 'couple_local'
+  const isOnlineMode = playMode === 'couple_online'
+
+  const [onlineRoom, setOnlineRoom] = useState<OnlineSwipeRoom | null>(null)
+  const celebratedOnlineMatchesRef = useRef<Set<string>>(new Set())
+
   const [styleFilter, setStyleFilter] = useState<StyleFilter>('all')
   const [deck, setDeck] = useState<FoodPlace[]>([])
   const [deckStickers, setDeckStickers] = useState<string[]>([])
@@ -97,10 +119,57 @@ export const SwipeMatchTab: React.FC<SwipeMatchTabProps> = ({
   }
 
   useEffect(() => {
-    resetGame(filteredPool)
-  }, [filteredPool.length, styleFilter, coupleMode])
+    if (!isOnlineMode) {
+      resetGame(filteredPool)
+    }
+  }, [filteredPool.length, styleFilter, playMode])
 
-  const currentCard = deck[currentIndex]
+  // Subscribe to realtime 2-phone Online Swipe Room when in couple_online mode
+  useEffect(() => {
+    if (!isOnlineMode || !primaryFriend) {
+      setOnlineRoom(null)
+      return
+    }
+    const unsub = subscribeOnlineSwipeRoom(primaryFriend.roomId, (room) => {
+      setOnlineRoom(room)
+      if (room && Array.isArray(room.deck)) {
+        const mySwipes = room.swipes?.[myProfile.code] || {}
+        const friendSwipes = room.swipes?.[primaryFriend.code] || {}
+
+        // Detect any brand-new mutual match!
+        for (const p of room.deck) {
+          const safeKey = getSafePlaceKey(p.id)
+          if (
+            mySwipes[safeKey] === true &&
+            friendSwipes[safeKey] === true &&
+            !celebratedOnlineMatchesRef.current.has(`${room.createdAt}-${p.id}`)
+          ) {
+            celebratedOnlineMatchesRef.current.add(`${room.createdAt}-${p.id}`)
+            onSelectResult(p, 'swipe')
+            break
+          }
+        }
+      }
+    })
+    return () => unsub()
+  }, [isOnlineMode, primaryFriend?.roomId, myProfile.code])
+
+  const onlineMySwipes = onlineRoom?.swipes?.[myProfile.code] || {}
+  const onlineFriendSwipes = primaryFriend ? onlineRoom?.swipes?.[primaryFriend.code] || {} : {}
+  const onlineRemainingDeck = useMemo(() => {
+    if (!onlineRoom || !Array.isArray(onlineRoom.deck)) return []
+    return onlineRoom.deck.filter((p) => onlineMySwipes[getSafePlaceKey(p.id)] === undefined)
+  }, [onlineRoom, onlineMySwipes])
+
+  const onlineMatches = useMemo(() => {
+    if (!onlineRoom || !Array.isArray(onlineRoom.deck)) return []
+    return onlineRoom.deck.filter((p) => {
+      const k = getSafePlaceKey(p.id)
+      return onlineMySwipes[k] === true && onlineFriendSwipes[k] === true
+    })
+  }, [onlineRoom, onlineMySwipes, onlineFriendSwipes])
+
+  const currentCard = isOnlineMode ? onlineRemainingDeck[0] : deck[currentIndex]
 
   useEffect(() => {
     setDeck((prev) =>
@@ -122,6 +191,13 @@ export const SwipeMatchTab: React.FC<SwipeMatchTabProps> = ({
   const handleSwipe = (liked: boolean) => {
     if (!currentCard) return
     setDragX(0)
+
+    if (isOnlineMode && primaryFriend && onlineRoom) {
+      recordOnlineSwipe(primaryFriend.roomId, myProfile.code, currentCard.id, liked).catch(
+        () => undefined
+      )
+      return
+    }
 
     if (!coupleMode) {
       if (liked) {
@@ -192,31 +268,91 @@ export const SwipeMatchTab: React.FC<SwipeMatchTabProps> = ({
 
   return (
     <div className="space-y-3.5">
-      {/* Mode Switcher */}
-      <div className="glass-soft p-1.5 rounded-2xl grid grid-cols-2 gap-1.5">
+      {/* 3-Mode Switcher: Online 2-Phone | Local 2-Player | Solo */}
+      <div className="glass-soft p-1.5 rounded-2xl grid grid-cols-3 gap-1">
         <button
-          onClick={() => setCoupleMode(true)}
-          className={`py-2 px-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer ${
-            coupleMode
+          onClick={() => setPlayMode('couple_online')}
+          className={`py-2 px-1.5 rounded-xl text-[11px] font-extrabold flex items-center justify-center gap-1 transition cursor-pointer ${
+            playMode === 'couple_online'
               ? 'bg-gradient-to-r from-rose-500 to-purple-600 text-white shadow-md shadow-rose-500/25'
               : 'text-[#C9B9DB] hover:bg-white/8'
           }`}
         >
-          <Users className="w-3.5 h-3.5" />
-          2 Đứa Quẹt Match
+          <Smartphone className="w-3.5 h-3.5 shrink-0" />
+          2 Máy Online
         </button>
         <button
-          onClick={() => setCoupleMode(false)}
-          className={`py-2 px-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer ${
-            !coupleMode
+          onClick={() => setPlayMode('couple_local')}
+          className={`py-2 px-1.5 rounded-xl text-[11px] font-extrabold flex items-center justify-center gap-1 transition cursor-pointer ${
+            playMode === 'couple_local'
               ? 'bg-gradient-to-r from-rose-500 to-purple-600 text-white shadow-md shadow-rose-500/25'
               : 'text-[#C9B9DB] hover:bg-white/8'
           }`}
         >
-          <User className="w-3.5 h-3.5" />
-          Quẹt Nhanh 1 Người
+          <Users className="w-3.5 h-3.5 shrink-0" />
+          2 Đứa 1 Máy
+        </button>
+        <button
+          onClick={() => setPlayMode('solo')}
+          className={`py-2 px-1.5 rounded-xl text-[11px] font-extrabold flex items-center justify-center gap-1 transition cursor-pointer ${
+            playMode === 'solo'
+              ? 'bg-gradient-to-r from-rose-500 to-purple-600 text-white shadow-md shadow-rose-500/25'
+              : 'text-[#C9B9DB] hover:bg-white/8'
+          }`}
+        >
+          <User className="w-3.5 h-3.5 shrink-0" />
+          1 Người
         </button>
       </div>
+
+      {/* Online 2-Phone Room Banner */}
+      {isOnlineMode && (
+        !primaryFriend ? (
+          <div className="glass-panel rounded-3xl p-5 text-center space-y-3">
+            <img
+              src={STICKERS.couple}
+              alt="Kết bạn 2 máy"
+              className="w-20 h-20 rounded-3xl object-cover bg-white border-2 border-pink-300/80 mx-auto animate-sticker-bob"
+            />
+            <div className="text-sm font-extrabold text-[#FAF5FF]">
+              Kết bạn qua Mã QR để quẹt Match trên 2 điện thoại riêng!
+            </div>
+            <p className="text-xs text-[#DFCEF0]">
+              Hai đứa ở 2 nơi khác nhau vẫn có thể cùng quẹt chung 1 bộ quán — hễ cùng tim 1 quán là cả 2 máy cùng nổ Match!
+            </p>
+            <button
+              type="button"
+              onClick={onGoToChat}
+              className="w-full py-3 rounded-2xl bg-gradient-to-r from-rose-500 to-purple-600 text-white font-extrabold text-xs shadow-lg cursor-pointer"
+            >
+              💬 Sang tab Nhắn Tin kết bạn ngay!
+            </button>
+          </div>
+        ) : (
+          <div className="px-3 py-2.5 rounded-2xl bg-purple-500/20 border border-purple-300/35 flex items-center justify-between gap-2 text-xs">
+            <div className="min-w-0">
+              <div className="font-extrabold text-white truncate">
+                📱 Quẹt Online cùng {primaryFriend.name}
+              </div>
+              <div className="text-[10px] text-[#DFCEF0]">
+                {onlineRoom
+                  ? `Người ấy đã quẹt ${Object.keys(onlineFriendSwipes).length}/${onlineRoom.deck?.length || 0} · Match: ${onlineMatches.length}`
+                  : 'Chưa có phòng quẹt — bấm tạo bộ quán mới!'}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                celebratedOnlineMatchesRef.current.clear()
+                startOnlineSwipeRoom(primaryFriend.roomId, myProfile, areaShortName, filteredPool)
+              }}
+              className="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-rose-500 to-purple-600 text-white text-[11px] font-extrabold shrink-0 cursor-pointer"
+            >
+              {onlineRoom ? 'Bộ mới' : 'Bắt đầu!'}
+            </button>
+          </div>
+        )
+      )}
 
       {/* Food Style Filter Chips */}
       <div className="flex gap-1.5 overflow-x-auto pb-1">
@@ -260,8 +396,68 @@ export const SwipeMatchTab: React.FC<SwipeMatchTabProps> = ({
         </div>
       )}
 
-      {/* Handoff Screen */}
-      {coupleMode && phase === 'handoff' ? (
+      {/* Handoff Screen / Empty / Online Done / Active Card */}
+      {isOnlineMode && !primaryFriend ? null : isOnlineMode && !onlineRoom ? (
+        <div className="glass-panel rounded-3xl p-6 text-center space-y-3">
+          <img
+            src={STICKERS.hungry}
+            alt="Bắt đầu phòng quẹt"
+            className="w-20 h-20 rounded-3xl object-cover bg-white border-2 border-pink-300/80 mx-auto animate-sticker-bob"
+          />
+          <div className="text-sm font-extrabold text-[#FAF5FF]">
+            Bấm “Bắt đầu!” để tạo phòng quẹt chung với {primaryFriend?.name}
+          </div>
+          <p className="text-xs text-[#DFCEF0]">
+            Cả 2 điện thoại sẽ hiện cùng 14 quán quanh {areaShortName} để quẹt song song!
+          </p>
+        </div>
+      ) : isOnlineMode && !currentCard ? (
+        <div className="glass-panel rounded-3xl p-5 text-center space-y-3.5 animate-pop-in">
+          <img
+            src={onlineMatches.length > 0 ? STICKERS.party : STICKERS.shyPeek}
+            alt="Kết quả online"
+            className="w-20 h-20 rounded-3xl object-cover bg-white border-2 border-pink-300/80 mx-auto animate-sticker-bob"
+          />
+          <h3 className="text-base font-extrabold text-[#FAF5FF]">
+            {onlineMatches.length > 0
+              ? `💘 2 máy đã Match được ${onlineMatches.length} quán!`
+              : `Bạn đã quẹt xong! Đang đợi ${primaryFriend?.name} quẹt nốt nhé~`}
+          </h3>
+          {onlineMatches.length > 0 && (
+            <div className="space-y-2 text-left">
+              {onlineMatches.map((m) => (
+                <button
+                  key={m.id}
+                  onClick={() => onSelectResult(m, 'swipe')}
+                  className="w-full p-3 rounded-2xl bg-white/8 border border-rose-300/40 flex items-center justify-between gap-2 cursor-pointer"
+                >
+                  <div className="min-w-0">
+                    <div className="text-sm font-extrabold text-white truncate">
+                      {m.emoji} {m.name}
+                    </div>
+                    <div className="text-xs text-[#DFCEF0] truncate">📍 {m.address}</div>
+                  </div>
+                  <span className="px-2.5 py-1 rounded-lg bg-emerald-500 text-white text-xs font-bold shrink-0">
+                    Chốt
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              if (!primaryFriend) return
+              celebratedOnlineMatchesRef.current.clear()
+              startOnlineSwipeRoom(primaryFriend.roomId, myProfile, areaShortName, filteredPool)
+            }}
+            className="w-full py-2.5 rounded-xl bg-white/12 hover:bg-white/20 text-rose-200 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            Tạo bộ quán mới quẹt lại
+          </button>
+        </div>
+      ) : coupleMode && phase === 'handoff' ? (
         <div className="glass-panel rounded-3xl p-6 text-center space-y-4 animate-pop-in">
           <div className="w-24 h-24 rounded-3xl overflow-hidden bg-white border-2 border-pink-300/75 mx-auto mystic-glow animate-sticker-bob">
             <img

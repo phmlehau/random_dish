@@ -1,8 +1,11 @@
 import React, { useRef, useState } from 'react'
 import {
+  Ban,
   Download,
+  Heart,
   ImagePlus,
   Palette,
+  Plus,
   RotateCcw,
   Settings,
   ShieldAlert,
@@ -10,6 +13,7 @@ import {
   Type,
   X,
 } from 'lucide-react'
+import { DISLIKE_PRESETS } from '../services/coupleSyncService'
 
 export interface WallpaperConfig {
   imageUrl: string | null
@@ -34,6 +38,13 @@ interface WallpaperModalProps {
   vetoesUsed: number
   hiddenCount: number
   canInstallPwa: boolean
+  anniversaryDate: string
+  dislikedPresetIds: string[]
+  customDislikes: string[]
+  onChangeAnniversaryDate: (date: string) => void
+  onToggleDislikePreset: (id: string) => void
+  onAddCustomDislike: (kw: string) => void
+  onRemoveCustomDislike: (kw: string) => void
   onInstallPwa: () => void
   onClose: () => void
   onChange: (next: WallpaperConfig) => void
@@ -79,6 +90,13 @@ export const WallpaperModal: React.FC<WallpaperModalProps> = ({
   vetoesUsed,
   hiddenCount,
   canInstallPwa,
+  anniversaryDate,
+  dislikedPresetIds,
+  customDislikes,
+  onChangeAnniversaryDate,
+  onToggleDislikePreset,
+  onAddCustomDislike,
+  onRemoveCustomDislike,
   onInstallPwa,
   onClose,
   onChange,
@@ -90,6 +108,7 @@ export const WallpaperModal: React.FC<WallpaperModalProps> = ({
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const [section, setSection] = useState<'appearance' | 'general'>('appearance')
+  const [dislikeInput, setDislikeInput] = useState('')
 
   if (!isOpen) return null
 
@@ -535,6 +554,98 @@ export const WallpaperModal: React.FC<WallpaperModalProps> = ({
                     Cài đặt ứng dụng ngay
                   </button>
                 )}
+              </div>
+
+              {/* Love Day Counter (Anniversary Date) */}
+              <div className="bg-black/30 rounded-2xl border border-pink-300/25 p-3.5 space-y-2">
+                <div className="text-xs font-extrabold text-[#FAF5FF] flex items-center gap-1.5">
+                  <Heart className="w-3.5 h-3.5 text-rose-400 fill-rose-400" />
+                  Đếm ngày yêu nhau (đồng bộ 2 máy)
+                </div>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="date"
+                    value={anniversaryDate}
+                    onChange={(e) => onChangeAnniversaryDate(e.target.value)}
+                    className="flex-1 px-3 py-2 text-xs bg-black/45 border border-purple-300/25 rounded-xl text-white focus:outline-none focus:border-rose-400"
+                  />
+                  {anniversaryDate && (
+                    <button
+                      type="button"
+                      onClick={() => onChangeAnniversaryDate('')}
+                      className="px-2.5 py-2 rounded-xl bg-white/10 text-xs text-rose-200 font-bold cursor-pointer"
+                    >
+                      Xóa
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Girlfriend Dislikes / Allergies Blacklist */}
+              <div className="bg-black/30 rounded-2xl border border-purple-300/20 p-3.5 space-y-2.5">
+                <div>
+                  <div className="text-xs font-extrabold text-[#FAF5FF] flex items-center gap-1.5">
+                    <Ban className="w-3.5 h-3.5 text-rose-400" />
+                    Sổ Đen — Món không ăn được (tự động né vĩnh viễn)
+                  </div>
+                  <div className="text-[11px] text-[#C4B4D6] mt-0.5">
+                    Tick những món dị ứng / bạn gái ghét để app tự loại khỏi Quẹt & Vòng Quay
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {DISLIKE_PRESETS.map((preset) => {
+                    const active = dislikedPresetIds.includes(preset.id)
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => onToggleDislikePreset(preset.id)}
+                        className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition cursor-pointer ${
+                          active
+                            ? 'bg-rose-500/30 border-rose-400 text-rose-100 line-through'
+                            : 'bg-white/6 border-white/15 text-[#D8C5EC] hover:bg-white/12'
+                        }`}
+                      >
+                        {preset.emoji} {preset.label}
+                      </button>
+                    )
+                  })}
+                  {customDislikes.map((kw) => (
+                    <button
+                      key={kw}
+                      type="button"
+                      onClick={() => onRemoveCustomDislike(kw)}
+                      className="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-rose-500/30 border border-rose-400 text-rose-100 flex items-center gap-1 cursor-pointer"
+                    >
+                      <span className="line-through">{kw}</span>
+                      <X className="w-3 h-3" />
+                    </button>
+                  ))}
+                </div>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    if (!dislikeInput.trim()) return
+                    onAddCustomDislike(dislikeInput.trim())
+                    setDislikeInput('')
+                  }}
+                  className="flex gap-1.5"
+                >
+                  <input
+                    type="text"
+                    value={dislikeInput}
+                    onChange={(e) => setDislikeInput(e.target.value)}
+                    placeholder="Thêm từ khóa ghét (VD: bún mắm, vịt lộn)..."
+                    className="flex-1 px-2.5 py-1.5 text-xs bg-black/40 border border-purple-300/20 rounded-xl text-white placeholder:text-[#8E7CA8] focus:outline-none focus:border-rose-400"
+                  />
+                  <button
+                    type="submit"
+                    className="px-2.5 py-1.5 rounded-xl bg-rose-500/25 border border-rose-400/40 text-rose-100 text-xs font-bold flex items-center gap-1 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    Né
+                  </button>
+                </form>
               </div>
 
               {/* Toggle Anti-repeat */}

@@ -18,6 +18,7 @@ import {
   FriendRequest,
   HistoryEntry,
   MenuItem,
+  SavedLocationSlot,
   SelectedArea,
   UserProfile,
 } from './types'
@@ -49,6 +50,12 @@ import {
   saveCoupleRating,
   subscribeCoupleRatings,
 } from './services/ratingService'
+import {
+  isPlaceDisliked,
+  playCuteNotificationChime,
+  pushSharedCoupleData,
+  subscribeSharedCoupleData,
+} from './services/coupleSyncService'
 import { AreaMapModal } from './components/AreaMapModal'
 import { DecisionModal } from './components/DecisionModal'
 import { MenuDrawerModal } from './components/MenuDrawerModal'
@@ -67,6 +74,11 @@ const STORAGE_KEYS = {
   CUSTOM_MENUS: 'het_tuy_custom_menus_v1',
   WALLPAPER: 'het_tuy_wallpaper_v1',
   HIDDEN_PLACES: 'het_tuy_hidden_places_v1',
+  SAVED_LOCATIONS: 'chon_mon_saved_locations_v1',
+  ANNIVERSARY: 'chon_mon_anniversary_v1',
+  DISLIKE_PRESETS: 'chon_mon_dislike_presets_v1',
+  DISLIKE_CUSTOM: 'chon_mon_dislike_custom_v1',
+  CHAT_SEEN: 'chon_mon_chat_seen_v1',
 }
 
 function loadJson<T>(key: string, fallback: T): T {
@@ -137,6 +149,22 @@ export function App() {
   const [coupleRatings, setCoupleRatings] = useState<Record<string, CoupleRating>>(() =>
     loadLocalRatings()
   )
+  const [savedLocations, setSavedLocations] = useState<Record<string, SavedLocationSlot>>(() =>
+    loadJson<Record<string, SavedLocationSlot>>(STORAGE_KEYS.SAVED_LOCATIONS, {})
+  )
+  const [anniversaryDate, setAnniversaryDate] = useState<string>(() =>
+    loadJson<string>(STORAGE_KEYS.ANNIVERSARY, '')
+  )
+  const [dislikedPresetIds, setDislikedPresetIds] = useState<string[]>(() =>
+    loadJson<string[]>(STORAGE_KEYS.DISLIKE_PRESETS, [])
+  )
+  const [customDislikes, setCustomDislikes] = useState<string[]>(() =>
+    loadJson<string[]>(STORAGE_KEYS.DISLIKE_CUSTOM, [])
+  )
+  const [chatSeenAt, setChatSeenAt] = useState<Record<string, number>>(() =>
+    loadJson<Record<string, number>>(STORAGE_KEYS.CHAT_SEEN, {})
+  )
+  const lastChimeAtRef = useRef<number>(Date.now())
 
   const [avoidRecentEnabled, setAvoidRecentEnabled] = useState(true)
   const [includeFavoritesInPool, setIncludeFavoritesInPool] = useState(true)
@@ -191,6 +219,26 @@ export function App() {
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.HIDDEN_PLACES, JSON.stringify(hiddenPlaceIds))
   }, [hiddenPlaceIds])
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.SAVED_LOCATIONS, JSON.stringify(savedLocations))
+  }, [savedLocations])
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.ANNIVERSARY, JSON.stringify(anniversaryDate))
+  }, [anniversaryDate])
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.DISLIKE_PRESETS, JSON.stringify(dislikedPresetIds))
+  }, [dislikedPresetIds])
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.DISLIKE_CUSTOM, JSON.stringify(customDislikes))
+  }, [customDislikes])
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.CHAT_SEEN, JSON.stringify(chatSeenAt))
+  }, [chatSeenAt])
 
   useEffect(() => {
     try {
@@ -326,23 +374,98 @@ export function App() {
     )
   }, [history, avoidRecentEnabled])
 
-  // Combined active pool of ONLY places with clear, verified addresses (excluding user-deleted places)
+  const primaryFriend = friends[0] || null
+
+  // Sync shared Couple Favorites, Date Diary History & Anniversary Date via Firebase
+  useEffect(() => {
+    if (!primaryFriend) return
+    const unsub = subscribeSharedCoupleData(primaryFriend.roomId, (shared) => {
+      if (shared.favorites && shared.favorites.length > 0) {
+        setFavorites((prev) => {
+          const byId = new Map<string, FoodPlace>()
+          shared.favorites!.forEach((f) => byId.set(f.id, f))
+          prev.forEach((f) => {
+            if (!byId.has(f.id)) byId.set(f.id, f)
+          })
+          return Array.from(byId.values())
+        })
+      }
+      if (shared.history && shared.history.length > 0) {
+        setHistory((prev) => {
+          const byId = new Map<string, HistoryEntry>()
+          shared.history!.forEach((h) => byId.set(h.id, h))
+          prev.forEach((h) => {
+            if (!byId.has(h.id)) byId.set(h.id, h)
+          })
+          return Array.from(byId.values())
+            .sort((a, b) => new Date(b.chosenAt).getTime() - new Date(a.chosenAt).getTime())
+            .slice(0, 60)
+        })
+      }
+      if (shared.anniversaryDate) {
+        setAnniversaryDate(shared.anniversaryDate)
+      }
+    })
+    return () => unsub()
+  }, [primaryFriend?.roomId])
+
+  // Unread chat count & cute chime notification on incoming messages
+  const unreadChatCount = useMemo(() => {
+    return friends.filter((f) => {
+      const seen = chatSeenAt[f.roomId] || 0
+      return Boolean(f.lastAt && f.lastAt > seen)
+    }).length
+  }, [friends, chatSeenAt])
+
+  useEffect(() => {
+    const newest = friends.reduce((max, f) => Math.max(max, f.lastAt || 0), 0)
+    if (newest > lastChimeAtRef.current && activeTab !== 'chat') {
+      lastChimeAtRef.current = newest
+      playCuteNotificationChime()
+    }
+  }, [friends, activeTab])
+
+  const loveDaysCount = useMemo(() => {
+    if (!anniversaryDate) return null
+    const start = new Date(anniversaryDate)
+    if (Number.isNaN(start.getTime())) return null
+    const diff = Math.floor((Date.now() - start.getTime()) / (1000 * 60 * 60 * 24))
+    return diff >= 0 ? diff + 1 : null
+  }, [anniversaryDate])
+
+  // Combined active pool of ONLY places with clear, verified addresses (excluding user-deleted & disliked blacklist)
   const allAreaPlaces = useMemo(() => {
     const hiddenSet = new Set(hiddenPlaceIds)
     const map = new Map<string, FoodPlace>()
     if (includeFavoritesInPool) {
       favorites.forEach((f) => {
-        if (!hiddenSet.has(f.id)) map.set(f.id, f)
+        if (!hiddenSet.has(f.id) && !isPlaceDisliked(f, dislikedPresetIds, customDislikes)) {
+          map.set(f.id, f)
+        }
       })
     }
     mapPlaces.forEach((p) => {
-      if (!hiddenSet.has(p.id) && !map.has(p.id)) map.set(p.id, p)
+      if (
+        !hiddenSet.has(p.id) &&
+        !map.has(p.id) &&
+        !isPlaceDisliked(p, dislikedPresetIds, customDislikes)
+      ) {
+        map.set(p.id, p)
+      }
     })
 
     const all = Array.from(map.values())
     const withoutRecent = all.filter((p) => !recentPlaceIds.has(p.id))
     return withoutRecent.length >= 3 ? withoutRecent : all
-  }, [favorites, mapPlaces, includeFavoritesInPool, recentPlaceIds, hiddenPlaceIds])
+  }, [
+    favorites,
+    mapPlaces,
+    includeFavoritesInPool,
+    recentPlaceIds,
+    hiddenPlaceIds,
+    dislikedPresetIds,
+    customDislikes,
+  ])
 
   const streetFoodCount = useMemo(
     () => allAreaPlaces.filter((p) => p.isStreetFood).length,
@@ -427,15 +550,22 @@ export function App() {
     }
   }
 
-  const handleConfirmGo = (place: FoodPlace) => {
+  const handleConfirmGo = (place: FoodPlace, paidBy?: string) => {
     const entry: HistoryEntry = {
       id: `hist-${Date.now()}`,
       place,
       chosenAt: new Date().toISOString(),
       mode: decision?.mode ?? 'manual',
       vetoesUsed,
+      paidBy,
     }
-    setHistory((prev) => [entry, ...prev].slice(0, 50))
+    setHistory((prev) => {
+      const next = [entry, ...prev].slice(0, 60)
+      if (primaryFriend) {
+        pushSharedCoupleData(primaryFriend.roomId, { history: next }).catch(() => undefined)
+      }
+      return next
+    })
     setDecision(null)
     setVetoesUsed(0)
     setVetoedIds([])
@@ -476,12 +606,18 @@ export function App() {
   const handleToggleFavorite = (place: FoodPlace) => {
     setFavorites((prev) => {
       const exists = prev.some((f) => f.id === place.id)
-      if (exists) {
-        showToast(`Đã bỏ "${place.name}" khỏi Quán Tủ`)
-        return prev.filter((f) => f.id !== place.id)
+      const next = exists
+        ? prev.filter((f) => f.id !== place.id)
+        : [{ ...place, source: 'favorite' as const }, ...prev]
+      showToast(
+        exists
+          ? `Đã bỏ "${place.name}" khỏi Quán Tủ`
+          : `🥀 Đã lưu "${place.name}" vào Quán Tủ của 2 đứa!`
+      )
+      if (primaryFriend) {
+        pushSharedCoupleData(primaryFriend.roomId, { favorites: next }).catch(() => undefined)
       }
-      showToast(`🥀 Đã lưu "${place.name}" vào Quán Tủ của 2 đứa!`)
-      return [{ ...place, source: 'favorite' }, ...prev]
+      return next
     })
   }
 
@@ -586,9 +722,16 @@ export function App() {
                 />
               </button>
               <div>
-                <h1 className="font-mystic text-2xl font-bold tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-[#FFF1F2] via-[#FBCFE8] to-[#D8B4FE] leading-none">
-                  Chọn món ăn nào
-                </h1>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <h1 className="font-mystic text-2xl font-bold tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-[#FFF1F2] via-[#FBCFE8] to-[#D8B4FE] leading-none">
+                    Chọn món ăn nào
+                  </h1>
+                  {loveDaysCount !== null && (
+                    <span className="px-2 py-0.5 rounded-full bg-rose-500/25 border border-rose-300/45 text-[10px] font-extrabold text-pink-200 leading-none">
+                      💕 {loveDaysCount} ngày
+                    </span>
+                  )}
+                </div>
                 <p className="text-[10px] font-medium text-[#DFCEF0] mt-0.5 tracking-wide">
                   {HEADER_STICKER_CYCLE[headerStickerIdx].caption}
                 </p>
@@ -749,6 +892,10 @@ export function App() {
               places={activePlaces}
               vetoedIds={vetoedIds}
               ratings={coupleRatings}
+              myProfile={myProfile}
+              primaryFriend={primaryFriend}
+              areaShortName={selectedArea.shortName}
+              onGoToChat={() => setActiveTab('chat')}
               onSelectResult={handleSelectResult}
               onOpenMenu={(p) => {
                 setMenuPlace(p)
@@ -793,6 +940,9 @@ export function App() {
               onClearPrefilledCode={() => setPrefilledFriendCode(null)}
               onUpdateProfile={setMyProfile}
               onFirebaseConnected={() => setFbSessionKey((k) => k + 1)}
+              onMarkChatSeen={(roomId) => {
+                setChatSeenAt((prev) => ({ ...prev, [roomId]: Date.now() }))
+              }}
               onShowToast={showToast}
             />
           )}
@@ -806,17 +956,43 @@ export function App() {
               includeFavoritesInPool={includeFavoritesInPool}
               maxVetoes={maxVetoes}
               vetoesUsed={vetoesUsed}
+              isSyncedCouple={Boolean(primaryFriend)}
               onToggleAvoidRecent={setAvoidRecentEnabled}
               onToggleIncludeFavorites={setIncludeFavoritesInPool}
               onAddFavorite={(p) => {
-                setFavorites((prev) => [p, ...prev])
+                setFavorites((prev) => {
+                  const next = [p, ...prev]
+                  if (primaryFriend) {
+                    pushSharedCoupleData(primaryFriend.roomId, { favorites: next }).catch(() => undefined)
+                  }
+                  return next
+                })
                 showToast(`🥀 Đã thêm "${p.name}" vào Quán Tủ!`)
               }}
               onRemoveFavorite={(id) =>
-                setFavorites((prev) => prev.filter((p) => p.id !== id))
+                setFavorites((prev) => {
+                  const next = prev.filter((p) => p.id !== id)
+                  if (primaryFriend) {
+                    pushSharedCoupleData(primaryFriend.roomId, { favorites: next }).catch(() => undefined)
+                  }
+                  return next
+                })
               }
+              onUpdateDiaryNote={(entryId, note) => {
+                setHistory((prev) => {
+                  const next = prev.map((h) => (h.id === entryId ? { ...h, diaryNote: note } : h))
+                  if (primaryFriend) {
+                    pushSharedCoupleData(primaryFriend.roomId, { history: next }).catch(() => undefined)
+                  }
+                  return next
+                })
+                showToast('📝 Đã lưu nhật ký hẹn hò!')
+              }}
               onClearHistory={() => {
                 setHistory([])
+                if (primaryFriend) {
+                  pushSharedCoupleData(primaryFriend.roomId, { history: [] }).catch(() => undefined)
+                }
                 showToast('Đã dọn sạch lịch sử đi ăn!')
               }}
               onPickPlace={handleSelectResult}
@@ -862,9 +1038,9 @@ export function App() {
               >
                 <Icon className={`w-5 h-5 ${active ? 'stroke-[2.5]' : 'stroke-[2]'}`} />
                 <span className="text-[10px] font-extrabold leading-none">{label}</span>
-                {id === 'chat' && incomingRequests.length > 0 && (
+                {id === 'chat' && incomingRequests.length + unreadChatCount > 0 && (
                   <span className="absolute top-1 right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-extrabold flex items-center justify-center shadow-sm animate-bounce">
-                    {incomingRequests.length}
+                    {incomingRequests.length + unreadChatCount}
                   </span>
                 )}
                 {id === 'favorites' && favorites.length > 0 && (
@@ -885,6 +1061,19 @@ export function App() {
           places={mapPlaces.filter((p) => !hiddenPlaceIds.includes(p.id))}
           isLoadingPlaces={isLoadingPlaces}
           mapStatusText={mapStatusText}
+          savedLocations={savedLocations}
+          onSaveLocationSlot={(key, area) => {
+            const labels = {
+              my_home: { label: 'Nhà Anh', emoji: '🏠' },
+              partner_home: { label: 'Nhà Em', emoji: '🏡' },
+              work: { label: 'Công ty', emoji: '🏢' },
+            }[key]
+            setSavedLocations((prev) => ({
+              ...prev,
+              [key]: { key, label: labels.label, emoji: labels.emoji, area },
+            }))
+            showToast(`${labels.emoji} Đã lưu "${area.shortName}" làm ${labels.label}!`)
+          }}
           onSelectArea={(nextArea) => {
             setSelectedArea(nextArea)
             setMapPlaces([])
@@ -977,6 +1166,27 @@ export function App() {
           vetoesUsed={vetoesUsed}
           hiddenCount={hiddenPlaceIds.length}
           canInstallPwa={Boolean(deferredInstallPrompt)}
+          anniversaryDate={anniversaryDate}
+          dislikedPresetIds={dislikedPresetIds}
+          customDislikes={customDislikes}
+          onChangeAnniversaryDate={(date) => {
+            setAnniversaryDate(date)
+            if (primaryFriend) {
+              pushSharedCoupleData(primaryFriend.roomId, { anniversaryDate: date }).catch(() => undefined)
+            }
+          }}
+          onToggleDislikePreset={(id) => {
+            setDislikedPresetIds((prev) =>
+              prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+            )
+          }}
+          onAddCustomDislike={(kw) => {
+            setCustomDislikes((prev) => (prev.includes(kw) ? prev : [...prev, kw]))
+            showToast(`🚫 App sẽ tự động né món "${kw}"!`)
+          }}
+          onRemoveCustomDislike={(kw) => {
+            setCustomDislikes((prev) => prev.filter((x) => x !== kw))
+          }}
           onInstallPwa={async () => {
             if (!deferredInstallPrompt) return
             deferredInstallPrompt.prompt()

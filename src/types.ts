@@ -59,6 +59,15 @@ export interface HistoryEntry {
   chosenAt: string
   mode: 'swipe' | 'wheel' | 'mood' | 'manual'
   vetoesUsed: number
+  diaryNote?: string
+  paidBy?: string
+}
+
+export interface SavedLocationSlot {
+  key: 'my_home' | 'partner_home' | 'work'
+  label: string
+  emoji: string
+  area: SelectedArea
 }
 
 export type AppTab = 'swipe' | 'wheel' | 'mood' | 'chat' | 'favorites'

@@ -30,10 +30,12 @@ interface FavoritesHistoryTabProps {
   includeFavoritesInPool: boolean
   maxVetoes: number
   vetoesUsed: number
+  isSyncedCouple: boolean
   onToggleAvoidRecent: (val: boolean) => void
   onToggleIncludeFavorites: (val: boolean) => void
   onAddFavorite: (place: FoodPlace) => void
   onRemoveFavorite: (id: string) => void
+  onUpdateDiaryNote: (entryId: string, note: string) => void
   onClearHistory: () => void
   onPickPlace: (place: FoodPlace, mode: 'manual') => void
   onOpenMenu: (place: FoodPlace) => void
@@ -49,10 +51,12 @@ export const FavoritesHistoryTab: React.FC<FavoritesHistoryTabProps> = ({
   includeFavoritesInPool,
   maxVetoes,
   vetoesUsed,
+  isSyncedCouple,
   onToggleAvoidRecent,
   onToggleIncludeFavorites,
   onAddFavorite,
   onRemoveFavorite,
+  onUpdateDiaryNote,
   onClearHistory,
   onPickPlace,
   onOpenMenu,
@@ -61,6 +65,8 @@ export const FavoritesHistoryTab: React.FC<FavoritesHistoryTabProps> = ({
 }) => {
   const [subTab, setSubTab] = useState<'fav' | 'history' | 'rules'>('fav')
   const [showAddForm, setShowAddForm] = useState(false)
+  const [editingDiaryId, setEditingDiaryId] = useState<string | null>(null)
+  const [diaryDraft, setDiaryDraft] = useState('')
 
   const [name, setName] = useState('')
   const [dishType, setDishType] = useState('')
@@ -102,6 +108,13 @@ export const FavoritesHistoryTab: React.FC<FavoritesHistoryTabProps> = ({
 
   return (
     <div className="space-y-4">
+      {/* Synced with partner badge */}
+      {isSyncedCouple && (
+        <div className="px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-200 text-[11px] font-bold text-center">
+          ☁️ Quán Tủ & Nhật Ký Đi Ăn đang tự đồng bộ chung giữa 2 điện thoại
+        </div>
+      )}
+
       {/* Sub-tabs */}
       <div className="glass-soft p-1.5 rounded-2xl grid grid-cols-3 gap-1">
         <button
@@ -423,7 +436,7 @@ export const FavoritesHistoryTab: React.FC<FavoritesHistoryTabProps> = ({
                           <span className="truncate">📍 {entry.place.address}</span>
                           <ExternalLink className="w-2.5 h-2.5 text-sky-300 shrink-0" />
                         </a>
-                        <div className="flex items-center gap-2 mt-1.5 text-[10px] font-bold">
+                        <div className="flex items-center flex-wrap gap-1.5 mt-1.5 text-[10px] font-bold">
                           <span className="px-2 py-0.5 rounded-md bg-purple-500/20 text-purple-200 border border-purple-400/25">
                             {entry.mode === 'swipe'
                               ? 'Quẹt Match'
@@ -433,12 +446,58 @@ export const FavoritesHistoryTab: React.FC<FavoritesHistoryTabProps> = ({
                                   ? 'Thời Tiết & Gu'
                                   : 'Quán Tủ'}
                           </span>
+                          {entry.paidBy && (
+                            <span className="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-200 border border-amber-400/25">
+                              {entry.paidBy}
+                            </span>
+                          )}
                           {entry.vetoesUsed > 0 && (
                             <span className="px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-200 border border-rose-400/25">
                               Đã dùng {entry.vetoesUsed} Thẻ Đỏ
                             </span>
                           )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingDiaryId(entry.id)
+                              setDiaryDraft(entry.diaryNote || '')
+                            }}
+                            className="ml-auto text-[10px] text-rose-300 hover:underline cursor-pointer"
+                          >
+                            ✏️ {entry.diaryNote ? 'Sửa nhật ký' : 'Ghi nhật ký'}
+                          </button>
                         </div>
+
+                        {entry.diaryNote && editingDiaryId !== entry.id && (
+                          <div className="mt-2 px-2.5 py-1.5 rounded-xl bg-black/25 border border-pink-300/20 text-[11px] text-[#FBCFE8] italic">
+                            “{entry.diaryNote}”
+                          </div>
+                        )}
+
+                        {editingDiaryId === entry.id && (
+                          <form
+                            onSubmit={(e) => {
+                              e.preventDefault()
+                              onUpdateDiaryNote(entry.id, diaryDraft.trim())
+                              setEditingDiaryId(null)
+                            }}
+                            className="mt-2 flex gap-1.5"
+                          >
+                            <input
+                              type="text"
+                              value={diaryDraft}
+                              onChange={(e) => setDiaryDraft(e.target.value)}
+                              placeholder="Cảm nhận bữa hẹn hôm nay..."
+                              className="flex-1 px-2.5 py-1.5 text-xs bg-black/40 border border-rose-400/50 rounded-xl text-white focus:outline-none"
+                            />
+                            <button
+                              type="submit"
+                              className="px-2.5 py-1.5 rounded-xl bg-rose-500 text-white text-[11px] font-bold cursor-pointer"
+                            >
+                              Lưu
+                            </button>
+                          </form>
+                        )}
                       </div>
                     </div>
                   )

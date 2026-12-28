@@ -50,6 +50,7 @@ interface ChatFriendsTabProps {
   onClearPrefilledCode: () => void
   onUpdateProfile: (profile: UserProfile) => void
   onFirebaseConnected: () => void
+  onMarkChatSeen: (roomId: string) => void
   onShowToast: (msg: string) => void
 }
 
@@ -72,6 +73,7 @@ export const ChatFriendsTab: React.FC<ChatFriendsTabProps> = ({
   onClearPrefilledCode,
   onUpdateProfile,
   onFirebaseConnected,
+  onMarkChatSeen,
   onShowToast,
 }) => {
   const [isFirebaseReady, setIsFirebaseReady] = useState<boolean>(() => Boolean(getChatDatabase()))
@@ -149,11 +151,13 @@ export const ChatFriendsTab: React.FC<ChatFriendsTabProps> = ({
       setMessages(demoMessages)
       return
     }
+    onMarkChatSeen(activeFriend.roomId)
     const unsub = subscribeChatMessages(activeFriend.roomId, (list) => {
       setMessages(list)
+      onMarkChatSeen(activeFriend.roomId)
     })
     return () => unsub()
-  }, [activeFriend, demoMessages])
+  }, [activeFriend, demoMessages, onMarkChatSeen])
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -317,6 +321,21 @@ export const ChatFriendsTab: React.FC<ChatFriendsTabProps> = ({
               </div>
             </div>
           </div>
+          <button
+            type="button"
+            onClick={async () => {
+              await handleSendPayload({
+                type: 'text',
+                text: '🆘 Đói quá rồi đi ăn thôi người yêu ơi!! Chọn món lẹ đi~ 🍜',
+              })
+              await handleSendPayload({ type: 'sticker', stickerUrl: STICKERS.hungry })
+              onShowToast('🆘 Đã bắn tín hiệu ĐÓI QUÁ sang máy người ấy!')
+            }}
+            className="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-rose-500 to-amber-500 text-white text-[10px] font-extrabold shrink-0 shadow-sm cursor-pointer active:scale-95 transition"
+            title="Gửi tín hiệu khẩn cấp: Em đói rồi!"
+          >
+            🆘 Đói rồi!
+          </button>
         </div>
 
         {/* Messages Feed */}
