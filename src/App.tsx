@@ -43,6 +43,12 @@ import {
   subscribeIncomingRequests,
   syncUserProfileToCloud,
 } from './services/chatService'
+import {
+  CoupleRating,
+  loadLocalRatings,
+  saveCoupleRating,
+  subscribeCoupleRatings,
+} from './services/ratingService'
 import { AreaMapModal } from './components/AreaMapModal'
 import { DecisionModal } from './components/DecisionModal'
 import { MenuDrawerModal } from './components/MenuDrawerModal'
@@ -128,6 +134,9 @@ export function App() {
   const [fbSessionKey, setFbSessionKey] = useState(0)
   const [prefilledFriendCode, setPrefilledFriendCode] = useState<string | null>(null)
   const [deferredInstallPrompt, setDeferredInstallPrompt] = useState<any>(null)
+  const [coupleRatings, setCoupleRatings] = useState<Record<string, CoupleRating>>(() =>
+    loadLocalRatings()
+  )
 
   const [avoidRecentEnabled, setAvoidRecentEnabled] = useState(true)
   const [includeFavoritesInPool, setIncludeFavoritesInPool] = useState(true)
@@ -293,14 +302,16 @@ export function App() {
     return () => window.removeEventListener('beforeinstallprompt', handler)
   }, [])
 
-  // Subscribe to Firebase incoming friend requests & friends list
+  // Subscribe to Firebase incoming friend requests, friends list & couple star ratings
   useEffect(() => {
     syncUserProfileToCloud(myProfile).catch(() => undefined)
     const unsubReq = subscribeIncomingRequests(myProfile.code, setIncomingRequests)
     const unsubFriends = subscribeFriends(myProfile.code, setFriends)
+    const unsubRatings = subscribeCoupleRatings(setCoupleRatings)
     return () => {
       unsubReq()
       unsubFriends()
+      unsubRatings()
     }
   }, [myProfile.code, fbSessionKey])
 
@@ -737,6 +748,7 @@ export function App() {
             <SwipeMatchTab
               places={activePlaces}
               vetoedIds={vetoedIds}
+              ratings={coupleRatings}
               onSelectResult={handleSelectResult}
               onOpenMenu={(p) => {
                 setMenuPlace(p)
@@ -892,6 +904,20 @@ export function App() {
           customMenuItems={
             decision ? customMenusByPlace[decision.place.id] || [] : []
           }
+          rating={decision ? coupleRatings[decision.place.id] : undefined}
+          onRatePlace={async (place, stars, note) => {
+            const next: CoupleRating = {
+              placeId: place.id,
+              placeName: place.name,
+              stars,
+              note,
+              ratedBy: myProfile.name,
+              updatedAt: Date.now(),
+            }
+            setCoupleRatings((prev) => ({ ...prev, [place.id]: next }))
+            await saveCoupleRating(next)
+            showToast(`⭐ Đã chấm ${stars} sao cho "${place.name}" (đã đồng bộ 2 máy)!`)
+          }}
           onClose={() => setDecision(null)}
           onConfirmGo={handleConfirmGo}
           onVeto={handleVetoPlace}

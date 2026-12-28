@@ -6,6 +6,7 @@ import {
   MapPin,
   RotateCcw,
   Sparkles,
+  Star,
   Trash2,
   User,
   Users,
@@ -19,10 +20,16 @@ import {
   needsExactAddressResolution,
 } from '../services/mapService'
 import { getShuffledStickerList, STICKERS } from '../data/stickerPack'
+import {
+  buildGrabFoodReviewUrl,
+  buildShopeeFoodReviewUrl,
+  CoupleRating,
+} from '../services/ratingService'
 
 interface SwipeMatchTabProps {
   places: FoodPlace[]
   vetoedIds: string[]
+  ratings: Record<string, CoupleRating>
   onSelectResult: (place: FoodPlace, mode: 'swipe') => void
   onOpenMenu: (place: FoodPlace) => void
   onEnsureAddress: (place: FoodPlace) => void
@@ -46,6 +53,7 @@ const STYLE_FILTERS: { id: StyleFilter; label: string }[] = [
 export const SwipeMatchTab: React.FC<SwipeMatchTabProps> = ({
   places,
   vetoedIds,
+  ratings,
   onSelectResult,
   onOpenMenu,
   onEnsureAddress,
@@ -439,6 +447,12 @@ export const SwipeMatchTab: React.FC<SwipeMatchTabProps> = ({
                     />
                   </div>
                   <div className="flex flex-col items-end gap-1">
+                    {ratings[currentCard.id] && (
+                      <span className="px-2 py-0.5 rounded-lg bg-amber-400/90 text-[#1A0D05] text-[10px] font-extrabold shadow-xs flex items-center gap-0.5">
+                        <Star className="w-3 h-3 fill-[#1A0D05]" />
+                        {ratings[currentCard.id].stars}.0 (2 đứa chấm)
+                      </span>
+                    )}
                     {currentCard.isStreetFood && (
                       <span className="px-2 py-0.5 rounded-lg bg-amber-400/90 text-[#1A0D05] text-[10px] font-extrabold shadow-xs">
                         🛵 Vỉa hè / Bình dân
@@ -490,17 +504,31 @@ export const SwipeMatchTab: React.FC<SwipeMatchTabProps> = ({
                   </a>
                 </div>
 
-                {/* Vibe Tags & Menu/Map links */}
-                <div className="flex items-center justify-between gap-2 pt-2">
-                  <div className="flex flex-wrap gap-1">
-                    {currentCard.vibeTags.slice(0, 2).map((tag, i) => (
-                      <span
-                        key={i}
-                        className="px-2 py-0.5 rounded-md bg-purple-500/15 border border-purple-300/15 text-[#D8C5EC] text-[11px] font-semibold"
-                      >
-                        #{tag}
-                      </span>
-                    ))}
+                {/* Quick Review Links (ShopeeFood / GrabFood) + Menu + Delete */}
+                <div className="flex items-center justify-between gap-1.5 pt-2">
+                  <div className="flex items-center gap-1 min-w-0">
+                    <a
+                      href={buildShopeeFoodReviewUrl(currentCard)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onClick={(e) => e.stopPropagation()}
+                      className="px-2 py-1 rounded-lg bg-orange-500/20 border border-orange-400/40 text-orange-200 hover:bg-orange-500/30 text-[10px] font-extrabold flex items-center gap-0.5 whitespace-nowrap"
+                      title="Xem số sao & đánh giá thật trên ShopeeFood"
+                    >
+                      ⭐ ShopeeFood
+                    </a>
+                    <a
+                      href={buildGrabFoodReviewUrl(currentCard)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onClick={(e) => e.stopPropagation()}
+                      className="px-2 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 hover:bg-emerald-500/30 text-[10px] font-extrabold flex items-center gap-0.5 whitespace-nowrap"
+                      title="Xem số sao & đánh giá thật trên GrabFood"
+                    >
+                      ⭐ GrabFood
+                    </a>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
                     <button

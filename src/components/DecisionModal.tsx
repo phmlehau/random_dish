@@ -11,6 +11,7 @@ import {
   Navigation,
   ShieldAlert,
   Sparkles,
+  Star,
   Trash2,
   UtensilsCrossed,
   X,
@@ -26,6 +27,11 @@ import { FUNNY_VETO_LINES } from '../data/curatedPlaces'
 import { LiveWeather } from '../services/weatherService'
 import { formatVnd, getResolvedMenuForPlace } from '../data/menuCatalog'
 import { getRandomStickerForCard, STICKERS } from '../data/stickerPack'
+import {
+  buildGrabFoodReviewUrl,
+  buildShopeeFoodReviewUrl,
+  CoupleRating,
+} from '../services/ratingService'
 
 interface DecisionModalProps {
   place: FoodPlace | null
@@ -35,6 +41,8 @@ interface DecisionModalProps {
   maxVetoes: number
   isFavorite: boolean
   customMenuItems: MenuItem[]
+  rating?: CoupleRating
+  onRatePlace: (place: FoodPlace, stars: number, note?: string) => void
   onClose: () => void
   onConfirmGo: (place: FoodPlace) => void
   onVeto: (place: FoodPlace) => void
@@ -60,6 +68,8 @@ export const DecisionModal: React.FC<DecisionModalProps> = ({
   maxVetoes,
   isFavorite,
   customMenuItems,
+  rating,
+  onRatePlace,
   onClose,
   onConfirmGo,
   onVeto,
@@ -243,6 +253,60 @@ export const DecisionModal: React.FC<DecisionModalProps> = ({
                   </>
                 )}
               </button>
+            </div>
+          </div>
+
+          {/* ShopeeFood / GrabFood Real Star Lookup + Couple 5-Star Rating */}
+          <div className="bg-black/30 border border-purple-300/20 rounded-2xl p-3 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-extrabold text-[#FAF5FF]">
+                ⭐ Xem số sao & đánh giá thật của quán:
+              </span>
+              <div className="flex items-center gap-1.5">
+                <a
+                  href={buildShopeeFoodReviewUrl(place)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-2 py-1 rounded-lg bg-orange-500/25 border border-orange-400/45 text-orange-200 hover:bg-orange-500/35 text-[10px] font-extrabold flex items-center gap-1"
+                >
+                  ShopeeFood <ExternalLink className="w-2.5 h-2.5" />
+                </a>
+                <a
+                  href={buildGrabFoodReviewUrl(place)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-2 py-1 rounded-lg bg-emerald-500/25 border border-emerald-400/45 text-emerald-200 hover:bg-emerald-500/35 text-[10px] font-extrabold flex items-center gap-1"
+                >
+                  GrabFood <ExternalLink className="w-2.5 h-2.5" />
+                </a>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-purple-300/15">
+              <span className="text-[11px] font-bold text-[#DFCEF0]">
+                {rating
+                  ? `2 đứa chấm: ${rating.stars}/5⭐ (${rating.ratedBy})`
+                  : 'Chấm điểm riêng của 2 đứa:'}
+              </span>
+              <div className="flex items-center gap-1">
+                {[1, 2, 3, 4, 5].map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => onRatePlace(place, s)}
+                    className="p-0.5 hover:scale-115 active:scale-95 transition cursor-pointer"
+                    title={`Chấm ${s} sao cho quán này`}
+                  >
+                    <Star
+                      className={`w-4 h-4 ${
+                        (rating?.stars || 0) >= s
+                          ? 'fill-amber-400 text-amber-400'
+                          : 'text-[#7F6D99]'
+                      }`}
+                    />
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
