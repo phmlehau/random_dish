@@ -8,4 +8,16 @@ export default defineConfig({
     port: 5173,
     host: true,
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'vendor-react': ['react', 'react-dom'],
+          'vendor-firebase': ['firebase/app', 'firebase/database'],
+          'vendor-map': ['leaflet'],
+          'vendor-qr': ['qrcode', 'html5-qrcode'],
+        },
+      },
+    },
+  },
 })

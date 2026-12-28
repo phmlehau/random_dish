@@ -62,6 +62,33 @@ export const AreaMapModal: React.FC<AreaMapModalProps> = ({
     setDraftArea(selectedArea)
   }, [selectedArea, isOpen])
 
+  // Fast debounced auto-suggest as user types (350ms)
+  useEffect(() => {
+    if (!isOpen) return
+    const q = searchQuery.trim()
+    if (q.length < 3) {
+      setSearchResults([])
+      return
+    }
+    let cancelled = false
+    const timer = window.setTimeout(async () => {
+      setIsSearching(true)
+      try {
+        const results = await searchAreaNominatim(q)
+        if (!cancelled) setSearchResults(results)
+      } catch {
+        // ignore background autocomplete errors
+      } finally {
+        if (!cancelled) setIsSearching(false)
+      }
+    }, 350)
+
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [searchQuery, isOpen])
+
   useEffect(() => {
     if (!isOpen || !mapContainerRef.current) return
 
@@ -250,6 +277,7 @@ export const AreaMapModal: React.FC<AreaMapModalProps> = ({
 
   const handleApplyArea = () => {
     onSelectArea(draftArea)
+    onClose()
   }
 
   return (
@@ -334,6 +362,7 @@ export const AreaMapModal: React.FC<AreaMapModalProps> = ({
                     setSearchResults([])
                     setSearchQuery('')
                     onSelectArea(next)
+                    onClose()
                   }}
                   className="w-full text-left px-3 py-2.5 hover:bg-rose-500/15 transition flex items-start gap-2 cursor-pointer"
                 >
@@ -512,26 +541,16 @@ export const AreaMapModal: React.FC<AreaMapModalProps> = ({
         <div className="p-4 bg-black/35 border-t border-purple-300/15 flex gap-2.5">
           <button
             onClick={handleApplyArea}
-            disabled={isLoadingPlaces}
-            className="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-rose-500 to-purple-600 hover:from-rose-400 hover:to-purple-500 text-white font-extrabold text-sm shadow-lg shadow-rose-500/25 flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-60"
+            className="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-rose-500 to-purple-600 hover:from-rose-400 hover:to-purple-500 text-white font-extrabold text-sm shadow-lg shadow-rose-500/25 flex items-center justify-center gap-2 transition cursor-pointer"
           >
-            {isLoadingPlaces ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Đang quét quán...
-              </>
-            ) : (
-              <>
-                <RefreshCw className="w-4 h-4" />
-                Quét quán quanh vị trí này
-              </>
-            )}
+            <RefreshCw className="w-4 h-4" />
+            Xác nhận vị trí & Quét quán
           </button>
           <button
             onClick={onClose}
             className="px-5 py-3 rounded-xl bg-white/12 hover:bg-white/20 text-white font-bold text-sm transition cursor-pointer"
           >
-            Xong
+            Đóng
           </button>
         </div>
       </div>

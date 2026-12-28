@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   CloudSun,
   Crosshair,
@@ -216,13 +216,21 @@ export function App() {
     root.setProperty('--app-text-shadow', shadowMap[boldness] ?? shadowMap[2])
   }, [wallpaper])
 
-  // Load real places + live weather whenever selectedArea changes
+  const areaFetchAbortRef = useRef<AbortController | null>(null)
+
+  // Load real places + live weather whenever selectedArea changes (with instant abort of stale requests!)
   const refreshAreaData = useCallback(async (area: SelectedArea) => {
+    if (areaFetchAbortRef.current) {
+      areaFetchAbortRef.current.abort()
+    }
+    const controller = new AbortController()
+    areaFetchAbortRef.current = controller
+
     setIsLoadingPlaces(true)
     setMapStatusText(`Đang quét quán quanh ${area.shortName}...`)
 
     fetchLiveWeather(area.lat, area.lng).then((w) => {
-      setWeather(w)
+      if (!controller.signal.aborted) setWeather(w)
     })
 
     try {
@@ -230,8 +238,11 @@ export function App() {
         area.lat,
         area.lng,
         area.radiusMeters,
-        area.shortName
+        area.shortName,
+        controller.signal
       )
+
+      if (controller.signal.aborted) return
 
       if (osmPlaces.length >= 1) {
         setMapPlaces(osmPlaces)
@@ -241,12 +252,15 @@ export function App() {
         setMapPlaces(seed)
         setMapStatusText(`Khu vực ít dữ liệu số nhà — thử tăng bán kính lên 3–5 km nhé!`)
       }
-    } catch {
+    } catch (err: any) {
+      if (err?.name === 'AbortError' || controller.signal.aborted) return
       const seed = getSeedPlacesForArea(area.shortName)
       setMapPlaces(seed)
-      setMapStatusText(`Đang dùng danh sách gợi ý khu vực ${area.shortName}`)
+      setMapStatusText(`Máy chủ bản đồ hơi chậm — thử bấm đổi bán kính hoặc quét lại nhé!`)
     } finally {
-      setIsLoadingPlaces(false)
+      if (!controller.signal.aborted) {
+        setIsLoadingPlaces(false)
+      }
     }
   }, [])
 
@@ -711,6 +725,14 @@ export function App() {
 
         {/* Main Active Tab View */}
         <main className="flex-1 px-3.5 sm:px-4 pt-3 pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
+          {isLoadingPlaces && (activeTab === 'swipe' || activeTab === 'wheel' || activeTab === 'mood') && (
+            <div className="mb-3 px-3.5 py-2.5 rounded-2xl glass-panel border-rose-400/40 flex items-center gap-2.5 animate-pulse">
+              <Loader2 className="w-4 h-4 text-rose-400 animate-spin shrink-0" />
+              <div className="text-xs font-bold text-[#FAF5FF] truncate">
+                Đang quét quán mới quanh {selectedArea.shortName}...
+              </div>
+            </div>
+          )}
           {activeTab === 'swipe' && (
             <SwipeMatchTab
               places={activePlaces}
@@ -853,6 +875,7 @@ export function App() {
           mapStatusText={mapStatusText}
           onSelectArea={(nextArea) => {
             setSelectedArea(nextArea)
+            setMapPlaces([])
           }}
           onDeletePlace={handleHideBadPlace}
         />

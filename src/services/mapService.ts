@@ -347,35 +347,117 @@ export async function searchAreaNominatim(query: string): Promise<AreaSearchResu
   const q = query.trim()
   if (!q) return []
 
-  const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&countrycodes=vn&limit=6&accept-language=vi&addressdetails=1`
-  const res = await fetch(url, {
-    headers: { Accept: 'application/json' },
-  })
-  if (!res.ok) throw new Error('Không thể tìm kiếm địa chỉ lúc này')
-  const data = await res.json()
-
-  return (data || []).map((item: any) => {
-    const { fullAddress, shortAddress } = formatVietnameseAddress(item.address, item.display_name)
-    return {
-      displayName: fullAddress || item.display_name,
-      shortName: shortAddress,
-      lat: parseFloat(item.lat),
-      lng: parseFloat(item.lon),
+  // Fast Path: Photon API (Komoot OSM Elasticsearch — typically responds in 200-400ms!)
+  const fetchPhoton = async (): Promise<AreaSearchResult[]> => {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 3500)
+    try {
+      const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q + ' Vietnam')}&limit=6&lat=14.0583&lon=108.2772`
+      const res = await fetch(url, { signal: controller.signal })
+      if (!res.ok) throw new Error('photon fail')
+      const data = await res.json()
+      const features = Array.isArray(data?.features) ? data.features : []
+      const mapped = features
+        .filter((f: any) => {
+          const country = (f?.properties?.countrycode || f?.properties?.country || '').toLowerCase()
+          return !country || country === 'vn' || country.includes('viet')
+        })
+        .map((f: any) => {
+          const p = f.properties || {}
+          const [lng, lat] = f.geometry?.coordinates || [0, 0]
+          const streetLine = [p.housenumber, p.street || p.name].filter(Boolean).join(' ').trim()
+          const parts = [streetLine, p.district || p.locality, p.city || p.county || p.state].filter(Boolean)
+          const unique = parts.filter(
+            (v: string, i: number) => i === 0 || v.toLowerCase() !== parts[i - 1].toLowerCase()
+          )
+          const displayName = unique.join(', ') || p.name || q
+          const shortName = unique.slice(0, 2).join(', ') || displayName
+          return { displayName, shortName, lat, lng }
+        })
+        .filter((r: AreaSearchResult) => r.lat !== 0 && r.lng !== 0)
+      if (mapped.length === 0) throw new Error('photon empty')
+      return mapped
+    } finally {
+      clearTimeout(timer)
     }
-  })
+  }
+
+  // Backup Path: Nominatim (accurate for Vietnamese house numbers & alleys/hẻm)
+  const fetchNominatim = async (): Promise<AreaSearchResult[]> => {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 5500)
+    try {
+      const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&countrycodes=vn&limit=6&accept-language=vi&addressdetails=1`
+      const res = await fetch(url, { headers: { Accept: 'application/json' }, signal: controller.signal })
+      if (!res.ok) throw new Error('nominatim fail')
+      const data = await res.json()
+      const mapped = (data || []).map((item: any) => {
+        const { fullAddress, shortAddress } = formatVietnameseAddress(item.address, item.display_name)
+        return {
+          displayName: fullAddress || item.display_name,
+          shortName: shortAddress,
+          lat: parseFloat(item.lat),
+          lng: parseFloat(item.lon),
+        }
+      })
+      if (mapped.length === 0) throw new Error('nominatim empty')
+      return mapped
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+
+  // Race Photon and Nominatim in parallel — fastest valid result wins immediately!
+  try {
+    return await Promise.any([fetchPhoton(), fetchNominatim()])
+  } catch {
+    return []
+  }
 }
 
 export async function reverseGeocodeNominatim(lat: number, lng: number): Promise<{ name: string; shortName: string }> {
-  try {
-    const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&accept-language=vi&addressdetails=1`
-    const res = await fetch(url, { headers: { Accept: 'application/json' } })
-    if (!res.ok) throw new Error('reverse failed')
-    const data = await res.json()
-    const { fullAddress, shortAddress } = formatVietnameseAddress(data.address, data.display_name)
-    return {
-      name: fullAddress || data.display_name || shortAddress,
-      shortName: shortAddress || 'Vị trí hiện tại của bạn',
+  const fetchPhotonRev = async () => {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 3000)
+    try {
+      const res = await fetch(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lng}`, {
+        signal: controller.signal,
+      })
+      if (!res.ok) throw new Error('photon rev fail')
+      const data = await res.json()
+      const p = data?.features?.[0]?.properties
+      if (!p) throw new Error('empty')
+      const streetLine = [p.housenumber, p.street || p.name].filter(Boolean).join(' ').trim()
+      const parts = [streetLine, p.district || p.locality, p.city || p.county || p.state].filter(Boolean)
+      const unique = parts.filter(
+        (v: string, i: number) => i === 0 || v.toLowerCase() !== parts[i - 1].toLowerCase()
+      )
+      const name = unique.join(', ')
+      if (!name) throw new Error('no name')
+      return { name, shortName: unique.slice(0, 2).join(', ') || name }
+    } finally {
+      clearTimeout(timer)
     }
+  }
+
+  const fetchNomRev = async () => {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 4500)
+    try {
+      const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&accept-language=vi&addressdetails=1`
+      const res = await fetch(url, { headers: { Accept: 'application/json' }, signal: controller.signal })
+      if (!res.ok) throw new Error('reverse failed')
+      const data = await res.json()
+      const { fullAddress, shortAddress } = formatVietnameseAddress(data.address, data.display_name)
+      if (!fullAddress) throw new Error('empty')
+      return { name: fullAddress, shortName: shortAddress || fullAddress }
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+
+  try {
+    return await Promise.any([fetchNomRev(), fetchPhotonRev()])
   } catch {
     return {
       name: `Tọa độ (${lat.toFixed(5)}, ${lng.toFixed(5)})`,
@@ -384,66 +466,117 @@ export async function reverseGeocodeNominatim(lat: number, lng: number): Promise
   }
 }
 
+const PLACES_CACHE_PREFIX = 'chon_mon_places_cache_v2_'
+const PLACES_CACHE_TTL_MS = 30 * 60 * 1000 // 30 minutes
+
+function getCachedPlaces(lat: number, lng: number, radiusMeters: number): FoodPlace[] | null {
+  try {
+    const key = `${PLACES_CACHE_PREFIX}${lat.toFixed(3)}_${lng.toFixed(3)}_${radiusMeters}`
+    const raw = sessionStorage.getItem(key)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as { savedAt: number; places: FoodPlace[] }
+    if (Date.now() - parsed.savedAt > PLACES_CACHE_TTL_MS) return null
+    return parsed.places
+  } catch {
+    return null
+  }
+}
+
+function setCachedPlaces(lat: number, lng: number, radiusMeters: number, places: FoodPlace[]): void {
+  try {
+    const key = `${PLACES_CACHE_PREFIX}${lat.toFixed(3)}_${lng.toFixed(3)}_${radiusMeters}`
+    sessionStorage.setItem(key, JSON.stringify({ savedAt: Date.now(), places }))
+  } catch {
+    // ignore quota errors
+  }
+}
+
 export async function fetchNearbyPlacesOverpass(
   lat: number,
   lng: number,
   radiusMeters: number,
-  areaShortName: string
+  areaShortName: string,
+  externalSignal?: AbortSignal
 ): Promise<FoodPlace[]> {
   const safeRadius = Math.min(Math.max(radiusMeters, 500), 5000)
+
+  // Instant 0ms return if recently scanned!
+  const cached = getCachedPlaces(lat, lng, safeRadius)
+  if (cached && cached.length > 0) {
+    return cached
+  }
 
   const buildQuery = (rad: number, strictAddrOnServer: boolean) => {
     const addrFilter = strictAddrOnServer ? '["addr:street"]' : ''
     return `
-[out:json][timeout:18];
+[out:json][timeout:10];
 (
-  node["amenity"~"^(restaurant|fast_food|cafe|food_court|ice_cream|street_vendor|pub|biergarten|bar)$"]["name"]${addrFilter}(around:${rad},${lat},${lng});
-  way["amenity"~"^(restaurant|fast_food|cafe|food_court|ice_cream|street_vendor|pub|biergarten|bar)$"]["name"]${addrFilter}(around:${rad},${lat},${lng});
-  node["shop"~"^(bakery|pastry|tea|coffee|beverages|ice_cream|confectionery|deli|food|seafood)$"]["name"]${addrFilter}(around:${rad},${lat},${lng});
+  nwr["amenity"~"^(restaurant|fast_food|cafe|food_court|ice_cream|street_vendor|pub|bar)$"]["name"]${addrFilter}(around:${rad},${lat},${lng});
+  node["shop"~"^(bakery|pastry|tea|coffee|beverages|ice_cream|deli|food|seafood)$"]["name"]${addrFilter}(around:${rad},${lat},${lng});
 );
-out center 180;
+out center 160;
 `
   }
 
   const endpoints = [
-    'https://overpass-api.de/api/interpreter',
     'https://overpass.kumi.systems/api/interpreter',
+    'https://overpass-api.de/api/interpreter',
     'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
   ]
 
-  const runOverpass = async (queryText: string): Promise<any | null> => {
-    for (const endpoint of endpoints) {
+  // Race all 3 Overpass mirrors IN PARALLEL — first server to respond wins in ~1-2s!
+  const runOverpassRace = async (queryText: string, timeoutMs = 7500): Promise<any | null> => {
+    const controllers = endpoints.map(() => new AbortController())
+
+    const onExternalAbort = () => controllers.forEach((c) => c.abort())
+    externalSignal?.addEventListener('abort', onExternalAbort)
+
+    const promises = endpoints.map(async (endpoint, idx) => {
+      const controller = controllers[idx]
+      const timer = setTimeout(() => controller.abort(), timeoutMs)
       try {
-        const controller = new AbortController()
-        const timer = setTimeout(() => controller.abort(), 14000)
         const res = await fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
           body: `data=${encodeURIComponent(queryText)}`,
           signal: controller.signal,
         })
-        clearTimeout(timer)
-        if (!res.ok) continue
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
         const data = await res.json()
-        if (data && Array.isArray(data.elements)) return data
-      } catch {
-        // try next mirror
+        if (!data || !Array.isArray(data.elements)) throw new Error('invalid payload')
+        // Cancel slower mirrors immediately!
+        controllers.forEach((c, i) => {
+          if (i !== idx) c.abort()
+        })
+        return data
+      } finally {
+        clearTimeout(timer)
       }
+    })
+
+    try {
+      return await Promise.any(promises)
+    } catch {
+      return null
+    } finally {
+      externalSignal?.removeEventListener('abort', onExternalAbort)
     }
-    return null
   }
 
-  // Fast server-filtered query first (super fast even at 5km in HCMC/Hanoi!)
-  let json = await runOverpass(buildQuery(safeRadius, true))
+  let json = await runOverpassRace(buildQuery(safeRadius, true), 7500)
 
-  // If 5km timed out across mirrors, retry with a tighter 2.5km radius so it never fails!
+  if (externalSignal?.aborted) {
+    throw new DOMException('Aborted', 'AbortError')
+  }
+
+  // Fallback to tighter 2.5km radius if 5km was too heavy
   if (!json && safeRadius > 2500) {
-    json = await runOverpass(buildQuery(2500, true))
+    json = await runOverpassRace(buildQuery(2500, true), 6500)
   }
 
-  // If very few results had addr:street in a quiet town, fallback to broader query within 2.5km
+  // If quiet town has very few addr:street entries, try broader fast scan
   if (json && Array.isArray(json.elements) && json.elements.length < 5) {
-    const broader = await runOverpass(buildQuery(Math.min(safeRadius, 2500), false))
+    const broader = await runOverpassRace(buildQuery(Math.min(safeRadius, 2500), false), 6000)
     if (broader && broader.elements.length > json.elements.length) {
       json = broader
     }
@@ -564,6 +697,10 @@ out center 180;
     }
     balanced.push(p)
     if (balanced.length >= 110) break
+  }
+
+  if (balanced.length > 0) {
+    setCachedPlaces(lat, lng, safeRadius, balanced)
   }
 
   return balanced
