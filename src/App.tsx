@@ -87,12 +87,16 @@ export function App() {
     const saved = loadJson<Partial<WallpaperConfig>>(STORAGE_KEYS.WALLPAPER, {})
     return {
       imageUrl: saved.imageUrl ?? null,
-      opacity: typeof saved.opacity === 'number' ? saved.opacity : 0.82,
+      opacity: typeof saved.opacity === 'number' ? saved.opacity : 0.85,
       blur: typeof saved.blur === 'number' ? saved.blur : 0,
       cardOpacity: typeof saved.cardOpacity === 'number' ? saved.cardOpacity : 0.34,
       cardBlur: typeof saved.cardBlur === 'number' ? saved.cardBlur : 0,
       textColor: saved.textColor || '#FAF5FF',
       textBoldness: typeof saved.textBoldness === 'number' ? saved.textBoldness : 2,
+      fitMode: saved.fitMode === 'cover' ? 'cover' : 'contain',
+      zoom: typeof saved.zoom === 'number' ? saved.zoom : 1,
+      posX: typeof saved.posX === 'number' ? saved.posX : 50,
+      posY: typeof saved.posY === 'number' ? saved.posY : 50,
     }
   })
   const [isWallpaperModalOpen, setIsWallpaperModalOpen] = useState(false)
@@ -408,20 +412,37 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#090610] text-[#F5EEFF] flex justify-center relative overflow-x-hidden">
-      {/* FULLSCREEN ENCHANTING BACKGROUND + GIRLFRIEND PHOTO LAYER */}
-      <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
-        {wallpaper.imageUrl && (
-          <img
-            src={wallpaper.imageUrl}
-            alt="Ảnh nền"
-            className="w-full h-full object-cover object-center transition-all duration-500 scale-[1.02]"
-            style={{
-              opacity: wallpaper.opacity,
-              filter: `blur(${wallpaper.blur}px) saturate(1.12)`,
-            }}
-          />
-        )}
+    <div className="min-h-[100dvh] bg-[#090610] text-[#F5EEFF] flex justify-center relative overflow-x-hidden">
+      {/* FULLSCREEN MOBILE-OPTIMIZED WALLPAPER LAYER (fits inside phone frame without over-zooming!) */}
+      <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden flex justify-center">
+        <div className="w-full max-w-[480px] h-[100dvh] relative overflow-hidden">
+          {wallpaper.imageUrl && (
+            <>
+              {/* Soft dreamy ambient backdrop layer when showing full uncropped photo (contain mode) */}
+              {wallpaper.fitMode !== 'cover' && (
+                <img
+                  src={wallpaper.imageUrl}
+                  alt=""
+                  aria-hidden="true"
+                  className="absolute inset-0 w-full h-full object-cover scale-115 blur-2xl opacity-45"
+                />
+              )}
+              <img
+                src={wallpaper.imageUrl}
+                alt="Ảnh nền"
+                className={`relative w-full h-full transition-all duration-300 ${
+                  wallpaper.fitMode === 'cover' ? 'object-cover' : 'object-contain'
+                }`}
+                style={{
+                  opacity: wallpaper.opacity,
+                  filter: wallpaper.blur > 0 ? `blur(${wallpaper.blur}px)` : 'none',
+                  objectPosition: `${wallpaper.posX ?? 50}% ${wallpaper.posY ?? 50}%`,
+                  transform: `scale(${wallpaper.zoom ?? 1})`,
+                }}
+              />
+            </>
+          )}
+        </div>
 
         {/* Ethereal Mystic Mist Orbs */}
         <div
@@ -456,7 +477,7 @@ export function App() {
 
       {/* App Shell */}
       <div
-        className="w-full max-w-[480px] min-h-screen flex flex-col relative z-10 sm:border-x sm:border-purple-300/15 app-theme-text"
+        className="w-full max-w-[480px] min-h-[100dvh] flex flex-col relative z-10 sm:border-x sm:border-purple-300/15 app-theme-text"
         data-custom-text={wallpaper.textColor.toLowerCase() !== '#faf5ff' ? 'true' : 'false'}
         data-weight-boost={wallpaper.textBoldness !== 2 ? 'true' : 'false'}
       >
@@ -626,7 +647,7 @@ export function App() {
         )}
 
         {/* Main Active Tab View */}
-        <main className="flex-1 px-4 pt-3.5 pb-24">
+        <main className="flex-1 px-3.5 sm:px-4 pt-3 pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
           {activeTab === 'swipe' && (
             <SwipeMatchTab
               places={activePlaces}
@@ -707,7 +728,7 @@ export function App() {
         </main>
 
         {/* Bottom Translucent Velvet Navigation Bar */}
-        <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-30 glass-chrome border-t border-purple-300/18 px-2 py-2 grid grid-cols-4 gap-1 shadow-[0_-8px_28px_rgba(0,0,0,0.4)]">
+        <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-30 glass-chrome border-t border-purple-300/18 px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] grid grid-cols-4 gap-1 shadow-[0_-8px_28px_rgba(0,0,0,0.4)]">
           {(
             [
               ['swipe', 'Quẹt Match', Flame],

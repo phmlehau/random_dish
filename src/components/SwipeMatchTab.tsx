@@ -377,8 +377,8 @@ export const SwipeMatchTab: React.FC<SwipeMatchTabProps> = ({
         </div>
       ) : (
         /* Active Mystical Tarot-Style Swipe Card */
-        <div className="space-y-4">
-          <div className="relative h-[380px] select-none touch-none">
+        <div className="space-y-3.5">
+          <div className="relative h-[345px] sm:h-[380px] select-none touch-none">
             {deck[currentIndex + 1] && (
               <div className="absolute inset-x-3 top-3 bottom-0 bg-[#1B102C]/22 rounded-3xl border border-purple-300/15 scale-[0.96] opacity-70 pointer-events-none" />
             )}

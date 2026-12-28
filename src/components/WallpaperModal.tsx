@@ -18,6 +18,10 @@ export interface WallpaperConfig {
   cardBlur: number
   textColor: string
   textBoldness: number
+  fitMode: 'contain' | 'cover' // 'contain' = hiện trọn ảnh không cắt zoom, 'cover' = phủ kín màn hình
+  zoom: number // 0.7 to 1.6
+  posX: number // 0 to 100 (%)
+  posY: number // 0 to 100 (%)
 }
 
 interface WallpaperModalProps {
@@ -88,6 +92,10 @@ export const WallpaperModal: React.FC<WallpaperModalProps> = ({
   const cardBlur = typeof config.cardBlur === 'number' ? config.cardBlur : 0
   const textColor = config.textColor || '#FAF5FF'
   const textBoldness = typeof config.textBoldness === 'number' ? config.textBoldness : 2
+  const fitMode = config.fitMode || 'contain'
+  const zoom = typeof config.zoom === 'number' ? config.zoom : 1
+  const posX = typeof config.posX === 'number' ? config.posX : 50
+  const posY = typeof config.posY === 'number' ? config.posY : 50
   const cardTransparencyPct = Math.round((1 - cardOpacity) * 100)
   const lightText = isLightHexColor(textColor)
 
@@ -162,18 +170,32 @@ export const WallpaperModal: React.FC<WallpaperModalProps> = ({
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
           {section === 'appearance' ? (
             <>
-              {/* Live Preview */}
-              <div className="relative h-32 rounded-2xl overflow-hidden border border-purple-300/25 bg-[#120A1E] flex items-center justify-center">
+              {/* Live Phone-Ratio Preview */}
+              <div className="relative h-44 rounded-2xl overflow-hidden border border-purple-300/25 bg-[#120A1E] flex items-center justify-center">
                 {config.imageUrl ? (
-                  <img
-                    src={config.imageUrl}
-                    alt="Ảnh nền"
-                    className="w-full h-full object-cover"
-                    style={{
-                      opacity: config.opacity,
-                      filter: `blur(${config.blur}px)`,
-                    }}
-                  />
+                  <>
+                    {fitMode === 'contain' && (
+                      <img
+                        src={config.imageUrl}
+                        alt=""
+                        aria-hidden="true"
+                        className="absolute inset-0 w-full h-full object-cover scale-110 blur-xl opacity-45"
+                      />
+                    )}
+                    <img
+                      src={config.imageUrl}
+                      alt="Ảnh nền"
+                      className={`relative w-full h-full transition-all duration-150 ${
+                        fitMode === 'contain' ? 'object-contain' : 'object-cover'
+                      }`}
+                      style={{
+                        opacity: config.opacity,
+                        filter: config.blur > 0 ? `blur(${config.blur}px)` : 'none',
+                        objectPosition: `${posX}% ${posY}%`,
+                        transform: `scale(${zoom})`,
+                      }}
+                    />
+                  </>
                 ) : (
                   <div className="text-xs font-bold text-[#BBA8D1]">🌙 Nền Đêm Ma Mị mặc định</div>
                 )}
@@ -227,6 +249,88 @@ export const WallpaperModal: React.FC<WallpaperModalProps> = ({
                   </button>
                 )}
               </div>
+
+              {/* WALLPAPER FIT / ZOOM / PAN CONTROLS (Mobile Friendly!) */}
+              {config.imageUrl && (
+                <div className="space-y-3 bg-black/30 p-3.5 rounded-2xl border border-purple-300/20">
+                  <div className="text-xs font-extrabold text-[#FAF5FF]">
+                    📱 Canh khung ảnh cho điện thoại (chống bị phóng to)
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => onChange({ ...config, fitMode: 'contain', zoom: 1, posX: 50, posY: 50 })}
+                      className={`py-2 px-2 rounded-xl border text-[11px] font-extrabold transition cursor-pointer ${
+                        fitMode === 'contain'
+                          ? 'bg-pink-500/30 border-pink-300 text-white'
+                          : 'bg-white/6 border-white/15 text-[#D8C5EC]'
+                      }`}
+                    >
+                      🖼️ Hiện trọn ảnh (không cắt)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onChange({ ...config, fitMode: 'cover', zoom: 1 })}
+                      className={`py-2 px-2 rounded-xl border text-[11px] font-extrabold transition cursor-pointer ${
+                        fitMode === 'cover'
+                          ? 'bg-pink-500/30 border-pink-300 text-white'
+                          : 'bg-white/6 border-white/15 text-[#D8C5EC]'
+                      }`}
+                    >
+                      📱 Phủ kín màn hình
+                    </button>
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="flex justify-between text-[11px] font-bold text-[#E9D5FF]">
+                      <span>🔍 Thu phóng ảnh</span>
+                      <span className="text-pink-300">{Math.round(zoom * 100)}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0.75}
+                      max={1.6}
+                      step={0.05}
+                      value={zoom}
+                      onChange={(e) => onChange({ ...config, zoom: parseFloat(e.target.value) })}
+                      className="w-full accent-pink-400 cursor-pointer"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <div className="flex justify-between text-[11px] font-bold text-[#E9D5FF]">
+                        <span>↔ Trái / Phải</span>
+                        <span className="text-sky-300">{posX}%</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        step={5}
+                        value={posX}
+                        onChange={(e) => onChange({ ...config, posX: Number(e.target.value) })}
+                        className="w-full accent-sky-400 cursor-pointer"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <div className="flex justify-between text-[11px] font-bold text-[#E9D5FF]">
+                        <span>↕ Lên / Xuống</span>
+                        <span className="text-sky-300">{posY}%</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        step={5}
+                        value={posY}
+                        onChange={(e) => onChange({ ...config, posY: Number(e.target.value) })}
+                        className="w-full accent-sky-400 cursor-pointer"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {/* TEXT COLOR & BOLDNESS */}
               <div className="space-y-3 bg-black/30 p-3.5 rounded-2xl border border-purple-300/20">
@@ -519,7 +623,11 @@ export const WallpaperModal: React.FC<WallpaperModalProps> = ({
                   cardOpacity: 0.34,
                   cardBlur: 0,
                   blur: 0,
-                  opacity: 0.82,
+                  opacity: 0.85,
+                  fitMode: 'contain',
+                  zoom: 1,
+                  posX: 50,
+                  posY: 50,
                 })
               }
               className="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-[#D8C5EC] text-xs font-bold cursor-pointer"
