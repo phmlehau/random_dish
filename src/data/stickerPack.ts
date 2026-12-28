@@ -1,20 +1,30 @@
 import { WeatherCondition } from '../services/weatherService'
 
+const BASE = import.meta.env.BASE_URL || '/'
+
+export function resolveStickerUrl(url?: string): string {
+  if (!url) return `${BASE}stickers/cat-couple.png`
+  if (url.startsWith('http') || url.startsWith('data:')) return url
+  if (url.startsWith('/stickers/')) return `${BASE}${url.slice(1)}`
+  if (url.startsWith('stickers/')) return `${BASE}${url}`
+  return url
+}
+
 export const STICKERS = {
-  couple: '/stickers/cat-couple.png',
-  blush: '/stickers/cat-blush.png',
-  eating: '/stickers/cat-eating.svg',
-  hungry: '/stickers/cat-hungry.svg',
-  pout: '/stickers/cat-pout.svg',
-  boba: '/stickers/cat-boba.svg',
-  rain: '/stickers/cat-rain.svg',
-  party: '/stickers/cat-party.svg',
-  sleepy: '/stickers/cat-sleepy.svg',
-  loveEyes: '/stickers/cat-love-eyes.svg',
-  pizza: '/stickers/cat-pizza.svg',
-  icecream: '/stickers/cat-icecream.svg',
-  shyPeek: '/stickers/cat-shy-peek.svg',
-  scooter: '/stickers/cat-scooter.svg',
+  couple: `${BASE}stickers/cat-couple.png`,
+  blush: `${BASE}stickers/cat-blush.png`,
+  eating: `${BASE}stickers/cat-eating.svg`,
+  hungry: `${BASE}stickers/cat-hungry.svg`,
+  pout: `${BASE}stickers/cat-pout.svg`,
+  boba: `${BASE}stickers/cat-boba.svg`,
+  rain: `${BASE}stickers/cat-rain.svg`,
+  party: `${BASE}stickers/cat-party.svg`,
+  sleepy: `${BASE}stickers/cat-sleepy.svg`,
+  loveEyes: `${BASE}stickers/cat-love-eyes.svg`,
+  pizza: `${BASE}stickers/cat-pizza.svg`,
+  icecream: `${BASE}stickers/cat-icecream.svg`,
+  shyPeek: `${BASE}stickers/cat-shy-peek.svg`,
+  scooter: `${BASE}stickers/cat-scooter.svg`,
 } as const
 
 export const ALL_CARD_STICKERS: string[] = [

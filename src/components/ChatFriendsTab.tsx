@@ -22,7 +22,7 @@ import {
   FriendRequest,
   UserProfile,
 } from '../types'
-import { ALL_CARD_STICKERS, STICKERS } from '../data/stickerPack'
+import { ALL_CARD_STICKERS, resolveStickerUrl, STICKERS } from '../data/stickerPack'
 import { buildGoogleMapsSearchUrl } from '../services/mapService'
 import {
   acceptFriendRequest,
@@ -126,9 +126,10 @@ export const ChatFriendsTab: React.FC<ChatFriendsTabProps> = ({
     }
   }, [prefilledFriendCode, onClearPrefilledCode])
 
-  // Generate QR code encoding invite URL + code
+  // Generate QR code encoding invite URL + code (works on both root & GitHub Pages subpath!)
   useEffect(() => {
-    const inviteUrl = `${window.location.origin}/?addFriend=${encodeURIComponent(myProfile.code)}`
+    const basePath = `${window.location.origin}${window.location.pathname}`
+    const inviteUrl = `${basePath}?addFriend=${encodeURIComponent(myProfile.code)}`
     QRCode.toDataURL(inviteUrl, {
       width: 240,
       margin: 2,
@@ -365,7 +366,7 @@ export const ChatFriendsTab: React.FC<ChatFriendsTabProps> = ({
 
                   {msg.type === 'sticker' && msg.stickerUrl && (
                     <img
-                      src={msg.stickerUrl}
+                      src={resolveStickerUrl(msg.stickerUrl)}
                       alt="Sticker mèo"
                       className="w-24 h-24 rounded-2xl object-cover bg-white border-2 border-pink-200/85 shadow-md"
                     />
@@ -518,7 +519,7 @@ export const ChatFriendsTab: React.FC<ChatFriendsTabProps> = ({
               className="w-13 h-13 rounded-2xl overflow-hidden bg-white border-2 border-pink-300/80 shrink-0 cursor-pointer active:scale-95 transition"
             >
               <img
-                src={myProfile.avatarSticker}
+                src={resolveStickerUrl(myProfile.avatarSticker)}
                 alt="Avatar"
                 className="w-full h-full object-cover"
               />

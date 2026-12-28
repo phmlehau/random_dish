@@ -259,7 +259,7 @@ export const FavoritesHistoryTab: React.FC<FavoritesHistoryTabProps> = ({
           {favorites.length === 0 ? (
             <div className="glass-panel rounded-3xl p-6 text-center space-y-2.5">
               <img
-                src="/stickers/cat-couple.png"
+                src={STICKERS.couple}
                 alt="Mèo cặp đôi"
                 className="w-20 h-20 rounded-3xl object-cover bg-white border-2 border-pink-300/75 mx-auto animate-sticker-bob"
               />

@@ -265,7 +265,7 @@ export const SwipeMatchTab: React.FC<SwipeMatchTabProps> = ({
         <div className="glass-panel rounded-3xl p-6 text-center space-y-4 animate-pop-in">
           <div className="w-24 h-24 rounded-3xl overflow-hidden bg-white border-2 border-pink-300/75 mx-auto mystic-glow animate-sticker-bob">
             <img
-              src="/stickers/cat-couple.png"
+              src={STICKERS.couple}
               alt="Mèo cặp đôi ôm nhau"
               className="w-full h-full object-cover"
             />
