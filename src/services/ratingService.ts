@@ -67,12 +67,25 @@ export async function saveCoupleRating(rating: CoupleRating): Promise<void> {
   await set(ref(db, `coupleRatings/${safeKey(rating.placeId)}`), rating)
 }
 
-export function buildShopeeFoodReviewUrl(place: Pick<FoodPlace, 'name' | 'area'>): string {
-  const q = `site:shopeefood.vn ${place.name} ${place.area || ''}`.trim()
+function extractCityOnly(area?: string, address?: string): string {
+  const source = (area || address || '').trim()
+  if (!source) return ''
+  const parts = source
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+  // Take only the city/province (last segment, e.g. "Quy Nhơn", "TP.HCM", "Hà Nội") so user's home street never pollutes search!
+  return parts.length > 0 ? parts[parts.length - 1] : ''
+}
+
+export function buildShopeeFoodReviewUrl(place: Pick<FoodPlace, 'name' | 'area' | 'address'>): string {
+  const city = extractCityOnly(place.area, place.address)
+  const q = `${place.name} ${city} shopeefood đánh giá`.trim()
   return `https://www.google.com/search?q=${encodeURIComponent(q)}`
 }
 
-export function buildGrabFoodReviewUrl(place: Pick<FoodPlace, 'name' | 'area'>): string {
-  const q = `site:food.grab.com ${place.name} ${place.area || ''}`.trim()
+export function buildGrabFoodReviewUrl(place: Pick<FoodPlace, 'name' | 'area' | 'address'>): string {
+  const city = extractCityOnly(place.area, place.address)
+  const q = `${place.name} ${city} grabfood đánh giá`.trim()
   return `https://www.google.com/search?q=${encodeURIComponent(q)}`
 }

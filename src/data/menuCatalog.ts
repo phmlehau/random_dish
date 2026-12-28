@@ -218,7 +218,9 @@ export function buildGoogleMapsMenuUrl(place: Pick<FoodPlace, 'name' | 'area' | 
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`
 }
 
-export function buildFoodAppMenuSearchUrl(place: Pick<FoodPlace, 'name' | 'area'>): string {
-  const q = `${place.name} ${place.area} menu shopeefood OR grabfood OR foody`
+export function buildFoodAppMenuSearchUrl(place: Pick<FoodPlace, 'name' | 'area' | 'address'>): string {
+  const parts = (place.area || place.address || '').split(',').map((s) => s.trim()).filter(Boolean)
+  const city = parts.length > 0 ? parts[parts.length - 1] : ''
+  const q = `${place.name} ${city} menu shopeefood grabfood`.trim()
   return `https://www.google.com/search?q=${encodeURIComponent(q)}`
 }
