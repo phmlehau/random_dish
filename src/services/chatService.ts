@@ -356,7 +356,8 @@ export function subscribeFriends(
 
 export function subscribeChatMessages(
   roomId: string,
-  cb: (messages: ChatMessage[]) => void
+  cb: (messages: ChatMessage[]) => void,
+  onError?: (errorMessage: string) => void
 ): Unsubscribe {
   const db = getChatDatabase()
   if (!db) {
@@ -364,15 +365,27 @@ export function subscribeChatMessages(
     return () => undefined
   }
   const q = query(ref(db, `chats/${roomId}/messages`), limitToLast(100))
-  return onValue(q, (snap) => {
-    const val = snap.val() as Record<string, ChatMessage> | null
-    if (!val) {
-      cb([])
-      return
+  return onValue(
+    q,
+    (snap) => {
+      const val = snap.val() as Record<string, ChatMessage> | null
+      if (!val) {
+        cb([])
+        return
+      }
+      const list = Object.entries(val)
+        .map(([key, item]) => ({
+          ...item,
+          id: item?.id || key,
+          createdAt: typeof item?.createdAt === 'number' ? item.createdAt : 0,
+        }))
+        .sort((a, b) => a.createdAt - b.createdAt)
+      cb(list)
+    },
+    (err) => {
+      onError?.(err?.message || 'Không đọc được tin nhắn từ Firebase')
     }
-    const list = Object.values(val).sort((a, b) => a.createdAt - b.createdAt)
-    cb(list)
-  })
+  )
 }
 
 export async function sendChatMessage(
@@ -386,8 +399,9 @@ export async function sendChatMessage(
   const db = getChatDatabase()
   if (!db) return
 
+  const safeRoomId = friend.roomId || buildRoomId(myProfile.code, friend.code)
   const now = Date.now()
-  const msgRef = push(ref(db, `chats/${friend.roomId}/messages`))
+  const msgRef = push(ref(db, `chats/${safeRoomId}/messages`))
 
   let preview = ''
   const msg: ChatMessage = {
@@ -423,13 +437,17 @@ export async function sendChatMessage(
     preview = `🍜 Rủ đi ăn: ${p.name}`
   }
 
-  await set(msgRef, msg)
+  // Strip any undefined fields so Firebase Realtime Database never rejects set()
+  const cleanMsg = JSON.parse(JSON.stringify(msg))
+  await set(msgRef, cleanMsg)
 
   await update(ref(db, `friends/${myProfile.code}/${friend.code}`), {
+    roomId: safeRoomId,
     lastMessage: preview,
     lastAt: now,
   })
   await update(ref(db, `friends/${friend.code}/${myProfile.code}`), {
+    roomId: safeRoomId,
     name: myProfile.name,
     avatarSticker: myProfile.avatarSticker,
     lastMessage: preview,

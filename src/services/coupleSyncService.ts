@@ -72,7 +72,8 @@ export async function startOnlineSwipeRoom(
     deck,
     swipes: {},
   }
-  await set(ref(db, `swipeRooms/${roomId}`), room)
+  const cleanRoom = JSON.parse(JSON.stringify(room))
+  await set(ref(db, `swipeRooms/${roomId}`), cleanRoom)
 }
 
 export async function recordOnlineSwipe(
@@ -139,10 +140,13 @@ export async function pushSharedCoupleData(
 ): Promise<void> {
   const db = getChatDatabase()
   if (!db) return
-  await update(ref(db, `coupleSpace/${roomId}`), {
-    ...patch,
-    updatedAt: Date.now(),
-  })
+  const cleanPatch = JSON.parse(
+    JSON.stringify({
+      ...patch,
+      updatedAt: Date.now(),
+    })
+  )
+  await update(ref(db, `coupleSpace/${roomId}`), cleanPatch)
 }
 
 // ==================== CUTE SOFT CHIME SOUND (Web Audio API) ====================

@@ -425,6 +425,14 @@ export function App() {
     }
   }, [friends, activeTab])
 
+  const handleMarkChatSeen = useCallback((roomId: string) => {
+    const now = Date.now()
+    setChatSeenAt((prev) => {
+      if (now - (prev[roomId] || 0) < 1500) return prev
+      return { ...prev, [roomId]: now }
+    })
+  }, [])
+
   const loveDaysCount = useMemo(() => {
     if (!anniversaryDate) return null
     const parts = anniversaryDate.split('-').map(Number)
@@ -943,9 +951,7 @@ export function App() {
               onClearPrefilledCode={() => setPrefilledFriendCode(null)}
               onUpdateProfile={setMyProfile}
               onFirebaseConnected={() => setFbSessionKey((k) => k + 1)}
-              onMarkChatSeen={(roomId) => {
-                setChatSeenAt((prev) => ({ ...prev, [roomId]: Date.now() }))
-              }}
+              onMarkChatSeen={handleMarkChatSeen}
               onShowToast={showToast}
             />
           )}

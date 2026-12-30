@@ -26,6 +26,7 @@ import { ALL_CARD_STICKERS, resolveStickerUrl, STICKERS } from '../data/stickerP
 import { buildGoogleMapsSearchUrl } from '../services/mapService'
 import {
   acceptFriendRequest,
+  buildRoomId,
   clearCustomFirebaseConfig,
   getChatDatabase,
   getEnvFirebaseConfig,
@@ -95,6 +96,8 @@ export const ChatFriendsTab: React.FC<ChatFriendsTabProps> = ({
   // Active Chat Room state
   const [activeFriend, setActiveFriend] = useState<FriendContact | null>(null)
   const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [isLoadingMsgs, setIsLoadingMsgs] = useState(false)
+  const [chatReadError, setChatReadError] = useState<string | null>(null)
   const [demoMessages, setDemoMessages] = useState<ChatMessage[]>([
     {
       id: 'demo-1',
@@ -119,6 +122,14 @@ export const ChatFriendsTab: React.FC<ChatFriendsTabProps> = ({
   const [showStickerTray, setShowStickerTray] = useState(false)
   const [showPlaceTray, setShowPlaceTray] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement | null>(null)
+  const onMarkChatSeenRef = useRef(onMarkChatSeen)
+  onMarkChatSeenRef.current = onMarkChatSeen
+
+  const activeRoomId = activeFriend
+    ? activeFriend.roomId === 'demo-local'
+      ? 'demo-local'
+      : activeFriend.roomId || buildRoomId(myProfile.code, activeFriend.code)
+    : null
 
   // Prefill friend code if opened via QR link ?addFriend=MEO-XXXX
   useEffect(() => {
@@ -141,27 +152,45 @@ export const ChatFriendsTab: React.FC<ChatFriendsTabProps> = ({
       .catch(() => undefined)
   }, [myProfile.code])
 
-  // Subscribe to active chat room messages
+  // Subscribe to active chat room messages (stable dependency on activeRoomId ONLY — avoids re-subscribe loops!)
   useEffect(() => {
-    if (!activeFriend) {
+    if (!activeRoomId) {
       setMessages([])
+      setIsLoadingMsgs(false)
+      setChatReadError(null)
       return
     }
-    if (activeFriend.roomId === 'demo-local') {
-      setMessages(demoMessages)
+    if (activeRoomId === 'demo-local') {
+      setIsLoadingMsgs(false)
+      setChatReadError(null)
       return
     }
-    onMarkChatSeen(activeFriend.roomId)
-    const unsub = subscribeChatMessages(activeFriend.roomId, (list) => {
-      setMessages(list)
-      onMarkChatSeen(activeFriend.roomId)
-    })
+
+    setIsLoadingMsgs(true)
+    setChatReadError(null)
+    onMarkChatSeenRef.current(activeRoomId)
+
+    const unsub = subscribeChatMessages(
+      activeRoomId,
+      (list) => {
+        setMessages(list)
+        setIsLoadingMsgs(false)
+        setChatReadError(null)
+        onMarkChatSeenRef.current(activeRoomId)
+      },
+      (errMsg) => {
+        setIsLoadingMsgs(false)
+        setChatReadError(errMsg)
+      }
+    )
     return () => unsub()
-  }, [activeFriend, demoMessages, onMarkChatSeen])
+  }, [activeRoomId])
+
+  const displayedMessages = activeRoomId === 'demo-local' ? demoMessages : messages
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages.length, activeFriend?.code])
+  }, [displayedMessages.length, activeRoomId])
 
   const handleSaveName = async () => {
     const trimmed = nameDraft.trim() || 'Bé Mèo'
@@ -306,7 +335,7 @@ export const ChatFriendsTab: React.FC<ChatFriendsTabProps> = ({
               <ArrowLeft className="w-4 h-4" />
             </button>
             <img
-              src={activeFriend.avatarSticker || STICKERS.couple}
+              src={resolveStickerUrl(activeFriend.avatarSticker || STICKERS.couple)}
               alt={activeFriend.name}
               className="w-9 h-9 rounded-xl object-cover bg-white border border-pink-300/80 shrink-0"
             />
@@ -340,7 +369,32 @@ export const ChatFriendsTab: React.FC<ChatFriendsTabProps> = ({
 
         {/* Messages Feed */}
         <div className="flex-1 overflow-y-auto px-3.5 py-3 space-y-2.5">
-          {messages.map((msg) => {
+          {chatReadError && (
+            <div className="p-3 rounded-2xl bg-rose-500/20 border border-rose-400/40 text-rose-100 text-xs font-semibold text-center">
+              ⚠️ Lỗi đọc tin nhắn: {chatReadError}
+            </div>
+          )}
+
+          {isLoadingMsgs && displayedMessages.length === 0 && (
+            <div className="text-center py-8 text-xs font-bold text-[#DFCEF0] animate-pulse">
+              🐾 Đang tải tin nhắn...
+            </div>
+          )}
+
+          {!isLoadingMsgs && !chatReadError && displayedMessages.length === 0 && (
+            <div className="text-center py-8 space-y-2">
+              <img
+                src={STICKERS.couple}
+                alt="Chào nhau nào"
+                className="w-16 h-16 rounded-2xl object-cover bg-white border border-pink-300/75 mx-auto"
+              />
+              <p className="text-xs font-bold text-[#DFCEF0]">
+                Chưa có tin nhắn nào — gửi lời chào hoặc sticker mèo rủ nhau đi ăn thôi~ 🐾
+              </p>
+            </div>
+          )}
+
+          {displayedMessages.map((msg) => {
             if (msg.type === 'system') {
               return (
                 <div key={msg.id} className="text-center py-1">
@@ -364,7 +418,7 @@ export const ChatFriendsTab: React.FC<ChatFriendsTabProps> = ({
               >
                 {!isMine && (
                   <img
-                    src={msg.senderAvatar || activeFriend.avatarSticker || STICKERS.blush}
+                    src={resolveStickerUrl(msg.senderAvatar || activeFriend.avatarSticker || STICKERS.blush)}
                     alt=""
                     className="w-7 h-7 rounded-xl object-cover bg-white border border-pink-200/70 shrink-0"
                   />
@@ -740,7 +794,7 @@ export const ChatFriendsTab: React.FC<ChatFriendsTabProps> = ({
             >
               <div className="flex items-center gap-2.5 min-w-0">
                 <img
-                  src={req.fromAvatar || STICKERS.shyPeek}
+                  src={resolveStickerUrl(req.fromAvatar || STICKERS.shyPeek)}
                   alt={req.fromName}
                   className="w-10 h-10 rounded-xl object-cover bg-white border border-pink-300/75 shrink-0"
                 />
@@ -785,7 +839,7 @@ export const ChatFriendsTab: React.FC<ChatFriendsTabProps> = ({
             className="w-full p-3 rounded-2xl bg-black/30 hover:bg-rose-500/20 border border-purple-300/20 hover:border-rose-400/50 flex items-center gap-3 transition text-left cursor-pointer"
           >
             <img
-              src={f.avatarSticker || STICKERS.couple}
+              src={resolveStickerUrl(f.avatarSticker || STICKERS.couple)}
               alt={f.name}
               className="w-11 h-11 rounded-2xl object-cover bg-white border-2 border-pink-200/80 shrink-0"
             />
