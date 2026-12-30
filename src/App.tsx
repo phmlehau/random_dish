@@ -572,7 +572,7 @@ export function App() {
       return
     }
     setIsLocatingHeader(true)
-    showToast('📡 Đang khóa GPS chuẩn từng mét (~3 giây)...')
+    showToast('📡 Đang xác định vị trí của bạn...')
     try {
       const fix = await getHighAccuracyGpsPosition()
       const geo = await reverseGeocodeNominatim(fix.lat, fix.lng)

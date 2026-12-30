@@ -276,10 +276,10 @@ export const AreaMapModal: React.FC<AreaMapModalProps> = ({
     }
     setIsLocating(true)
     setErrorMsg(null)
-    setGpsStatusText('📡 Đang khóa vệ tinh GPS chuẩn từng mét (~3 giây)...')
+    setGpsStatusText('📡 Đang xác định vị trí của bạn...')
     try {
       const fix = await getHighAccuracyGpsPosition((acc) => {
-        setGpsStatusText(`📡 Đang tinh chỉnh GPS (sai số ±${acc} m)...`)
+        setGpsStatusText(`📡 Đang xác định vị trí của bạn (sai số ±${acc} m)...`)
       })
       setGpsAccuracyMeters(fix.accuracyMeters)
       const geo = await reverseGeocodeNominatim(fix.lat, fix.lng)
