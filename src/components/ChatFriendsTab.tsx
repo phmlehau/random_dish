@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import {
   ArrowLeft,
@@ -42,7 +42,9 @@ import {
   subscribeChatMessages,
   syncUserProfileToCloud,
 } from '../services/chatService'
-import { QrScannerModal } from './QrScannerModal'
+const QrScannerModal = lazy(() =>
+  import('./QrScannerModal').then((m) => ({ default: m.QrScannerModal }))
+)
 import {
   enablePhoneNotifications,
   getNotificationPermissionState,
@@ -974,16 +976,20 @@ export const ChatFriendsTab: React.FC<ChatFriendsTabProps> = ({
         )}
       </div>
 
-      {/* Camera QR Scanner Modal */}
-      <QrScannerModal
-        isOpen={showScanner}
-        onClose={() => setShowScanner(false)}
-        onScanSuccess={(decoded) => {
-          const code = normalizeFriendCode(decoded)
-          setFriendCodeInput(code)
-          handleSendRequest(code)
-        }}
-      />
+      {/* Camera QR Scanner Modal (Lazy-loaded 360KB library only when opening scanner!) */}
+      {showScanner && (
+        <Suspense fallback={null}>
+          <QrScannerModal
+            isOpen={showScanner}
+            onClose={() => setShowScanner(false)}
+            onScanSuccess={(decoded) => {
+              const code = normalizeFriendCode(decoded)
+              setFriendCodeInput(code)
+              handleSendRequest(code)
+            }}
+          />
+        </Suspense>
+      )}
     </div>
   )
 }

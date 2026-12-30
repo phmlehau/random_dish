@@ -16,7 +16,7 @@ export default defineConfig({
           'vendor-react': ['react', 'react-dom'],
           'vendor-firebase': ['firebase/app', 'firebase/database'],
           'vendor-map': ['leaflet'],
-          'vendor-qr': ['qrcode', 'html5-qrcode'],
+          'vendor-qr-scanner': ['html5-qrcode'],
         },
       },
     },

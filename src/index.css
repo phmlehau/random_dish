@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@import "leaflet/dist/leaflet.css";
 
 @layer base {
   :root {
@@ -27,21 +26,13 @@
 /* Global live text color & boldness customization over wallpapers */
 .app-theme-text {
   color: var(--app-text-color);
+  text-shadow: var(--app-text-shadow);
 }
 
 .app-theme-text h1,
 .app-theme-text h2,
 .app-theme-text h3 {
   font-weight: var(--app-heading-weight);
-  text-shadow: var(--app-text-shadow);
-}
-
-.app-theme-text p,
-.app-theme-text span,
-.app-theme-text a,
-.app-theme-text button,
-.app-theme-text div {
-  text-shadow: var(--app-text-shadow);
 }
 
 .app-theme-text[data-custom-text="true"] h2,
@@ -70,24 +61,25 @@
   font-family: var(--font-mystic);
 }
 
-/* Enchanting Translucent Dark Glass Surfaces (live-adjustable via --card-alpha!) */
+/* Enchanting Translucent Dark Glass Surfaces (zero GPU backdrop-filter overhead when blur = 0!) */
 .glass-panel {
   background: rgba(15, 9, 25, var(--card-alpha));
-  backdrop-filter: blur(var(--card-blur));
-  -webkit-backdrop-filter: blur(var(--card-blur));
   border: 1px solid rgba(233, 213, 255, 0.22);
-  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .glass-soft {
   background: rgba(18, 11, 30, var(--card-soft-alpha));
-  backdrop-filter: blur(var(--card-blur));
-  -webkit-backdrop-filter: blur(var(--card-blur));
   border: 1px solid rgba(233, 213, 255, 0.18);
 }
 
 .glass-chrome {
   background: rgba(15, 8, 27, var(--card-chrome-alpha));
+}
+
+[data-card-blur="true"] .glass-panel,
+[data-card-blur="true"] .glass-soft,
+[data-card-blur="true"] .glass-chrome {
   backdrop-filter: blur(var(--card-blur));
   -webkit-backdrop-filter: blur(var(--card-blur));
 }

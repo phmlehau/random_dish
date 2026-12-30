@@ -166,10 +166,34 @@ export const WallpaperModal: React.FC<WallpaperModalProps> = ({
 
     const reader = new FileReader()
     reader.onload = () => {
-      const result = typeof reader.result === 'string' ? reader.result : null
-      if (result) {
-        onChange({ ...config, imageUrl: result })
+      const rawDataUrl = typeof reader.result === 'string' ? reader.result : null
+      if (!rawDataUrl) return
+
+      // Auto-compress large phone camera photos (4-10MB -> ~140KB max 1280px) for buttery 60fps mobile rendering
+      const img = new Image()
+      img.onload = () => {
+        try {
+          const maxDim = 1280
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height))
+          const w = Math.max(1, Math.round(img.width * scale))
+          const h = Math.max(1, Math.round(img.height * scale))
+          const canvas = document.createElement('canvas')
+          canvas.width = w
+          canvas.height = h
+          const ctx = canvas.getContext('2d')
+          if (ctx) {
+            ctx.drawImage(img, 0, 0, w, h)
+            const compressed = canvas.toDataURL('image/jpeg', 0.84)
+            onChange({ ...config, imageUrl: compressed })
+            return
+          }
+        } catch {
+          // fallback to raw
+        }
+        onChange({ ...config, imageUrl: rawDataUrl })
       }
+      img.onerror = () => onChange({ ...config, imageUrl: rawDataUrl })
+      img.src = rawDataUrl
     }
     reader.readAsDataURL(file)
   }

@@ -597,13 +597,13 @@ export async function reverseGeocodeNominatim(lat: number, lng: number): Promise
   }
 }
 
-const PLACES_CACHE_PREFIX = 'chon_mon_places_cache_v2_'
-const PLACES_CACHE_TTL_MS = 30 * 60 * 1000 // 30 minutes
+const PLACES_CACHE_PREFIX = 'chon_mon_places_cache_v3_'
+const PLACES_CACHE_TTL_MS = 2 * 60 * 60 * 1000 // 2 hours persistent cache in localStorage for 0ms cold-start!
 
 function getCachedPlaces(lat: number, lng: number, radiusMeters: number): FoodPlace[] | null {
   try {
     const key = `${PLACES_CACHE_PREFIX}${lat.toFixed(3)}_${lng.toFixed(3)}_${radiusMeters}`
-    const raw = sessionStorage.getItem(key)
+    const raw = localStorage.getItem(key) || sessionStorage.getItem(key)
     if (!raw) return null
     const parsed = JSON.parse(raw) as { savedAt: number; places: FoodPlace[] }
     if (Date.now() - parsed.savedAt > PLACES_CACHE_TTL_MS) return null
@@ -616,7 +616,18 @@ function getCachedPlaces(lat: number, lng: number, radiusMeters: number): FoodPl
 function setCachedPlaces(lat: number, lng: number, radiusMeters: number, places: FoodPlace[]): void {
   try {
     const key = `${PLACES_CACHE_PREFIX}${lat.toFixed(3)}_${lng.toFixed(3)}_${radiusMeters}`
-    sessionStorage.setItem(key, JSON.stringify({ savedAt: Date.now(), places }))
+    // Keep at most 3 cached areas in localStorage so phone storage stays super light
+    const existingKeys: string[] = []
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i)
+      if (k && k.startsWith(PLACES_CACHE_PREFIX) && k !== key) {
+        existingKeys.push(k)
+      }
+    }
+    if (existingKeys.length >= 3) {
+      existingKeys.slice(0, existingKeys.length - 2).forEach((k) => localStorage.removeItem(k))
+    }
+    localStorage.setItem(key, JSON.stringify({ savedAt: Date.now(), places }))
   } catch {
     // ignore quota errors
   }

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   CloudSun,
   Crosshair,
@@ -65,15 +65,44 @@ import {
   showLocalPhoneNotification,
   subscribeSharedPushConfig,
 } from './services/pushService'
-import { AreaMapModal } from './components/AreaMapModal'
-import { DecisionModal } from './components/DecisionModal'
-import { MenuDrawerModal } from './components/MenuDrawerModal'
-import { isLightHexColor, WallpaperConfig, WallpaperModal } from './components/WallpaperModal'
+import type { WallpaperConfig } from './components/WallpaperModal'
 import { SwipeMatchTab } from './components/SwipeMatchTab'
-import { LuckyWheelTab } from './components/LuckyWheelTab'
-import { MoodWeatherTab } from './components/MoodWeatherTab'
-import { ChatFriendsTab } from './components/ChatFriendsTab'
-import { FavoritesHistoryTab } from './components/FavoritesHistoryTab'
+
+// Lazy-load secondary tabs & modals so initial mobile load stays super tiny & fast!
+const AreaMapModal = lazy(() =>
+  import('./components/AreaMapModal').then((m) => ({ default: m.AreaMapModal }))
+)
+const DecisionModal = lazy(() =>
+  import('./components/DecisionModal').then((m) => ({ default: m.DecisionModal }))
+)
+const MenuDrawerModal = lazy(() =>
+  import('./components/MenuDrawerModal').then((m) => ({ default: m.MenuDrawerModal }))
+)
+const WallpaperModal = lazy(() =>
+  import('./components/WallpaperModal').then((m) => ({ default: m.WallpaperModal }))
+)
+const LuckyWheelTab = lazy(() =>
+  import('./components/LuckyWheelTab').then((m) => ({ default: m.LuckyWheelTab }))
+)
+const MoodWeatherTab = lazy(() =>
+  import('./components/MoodWeatherTab').then((m) => ({ default: m.MoodWeatherTab }))
+)
+const ChatFriendsTab = lazy(() =>
+  import('./components/ChatFriendsTab').then((m) => ({ default: m.ChatFriendsTab }))
+)
+const FavoritesHistoryTab = lazy(() =>
+  import('./components/FavoritesHistoryTab').then((m) => ({ default: m.FavoritesHistoryTab }))
+)
+
+function isLightHexColor(hex: string): boolean {
+  const clean = hex.replace('#', '')
+  if (clean.length !== 6) return true
+  const r = parseInt(clean.slice(0, 2), 16)
+  const g = parseInt(clean.slice(2, 4), 16)
+  const b = parseInt(clean.slice(4, 6), 16)
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255
+  return luminance > 0.45
+}
 
 const STORAGE_KEYS = {
   AREA: 'het_tuy_selected_area_v1',
@@ -694,64 +723,49 @@ export function App() {
 
   return (
     <div className="min-h-[100dvh] bg-[#090610] text-[#F5EEFF] flex justify-center relative overflow-x-hidden">
-      {/* FULLSCREEN MOBILE-OPTIMIZED WALLPAPER LAYER (fits inside phone frame without over-zooming!) */}
+      {/* FULLSCREEN MOBILE-OPTIMIZED WALLPAPER LAYER (GPU-lightweight, zero continuous blur animation!) */}
       <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden flex justify-center">
         <div className="w-full max-w-[480px] h-[100dvh] relative overflow-hidden">
           {wallpaper.imageUrl && (
             <>
-              {/* Soft dreamy ambient backdrop layer when showing full uncropped photo (contain mode) */}
+              {/* Lightweight ambient backdrop when showing full uncropped photo (contain mode) */}
               {wallpaper.fitMode !== 'cover' && (
                 <img
                   src={wallpaper.imageUrl}
                   alt=""
                   aria-hidden="true"
-                  className="absolute inset-0 w-full h-full object-cover scale-115 blur-2xl opacity-45"
+                  decoding="async"
+                  className="absolute inset-0 w-full h-full object-cover scale-105 opacity-25"
                 />
               )}
               <img
                 src={wallpaper.imageUrl}
                 alt="Ảnh nền"
-                className={`relative w-full h-full transition-all duration-300 ${
+                decoding="async"
+                className={`relative w-full h-full ${
                   wallpaper.fitMode === 'cover' ? 'object-cover' : 'object-contain'
                 }`}
                 style={{
                   opacity: wallpaper.opacity,
                   filter: wallpaper.blur > 0 ? `blur(${wallpaper.blur}px)` : 'none',
                   objectPosition: `${wallpaper.posX ?? 50}% ${wallpaper.posY ?? 50}%`,
-                  transform: `scale(${wallpaper.zoom ?? 1})`,
+                  transform:
+                    (wallpaper.zoom ?? 1) !== 1
+                      ? `scale(${wallpaper.zoom}) translateZ(0)`
+                      : 'translateZ(0)',
                 }}
               />
             </>
           )}
         </div>
 
-        {/* Ethereal Mystic Mist Orbs */}
-        <div
-          className="absolute -top-24 -left-20 w-[380px] h-[380px] rounded-full blur-[110px] animate-mist"
-          style={{
-            background: 'radial-gradient(circle, rgba(225,29,72,0.34) 0%, rgba(124,58,237,0.12) 60%, transparent 100%)',
-          }}
-        />
-        <div
-          className="absolute top-1/3 -right-24 w-[420px] h-[420px] rounded-full blur-[120px] animate-mist-slow"
-          style={{
-            background: 'radial-gradient(circle, rgba(147,51,234,0.34) 0%, rgba(59,7,100,0.12) 65%, transparent 100%)',
-          }}
-        />
-        <div
-          className="absolute -bottom-24 left-1/4 w-[360px] h-[360px] rounded-full blur-[110px] animate-mist"
-          style={{
-            background: 'radial-gradient(circle, rgba(244,63,94,0.22) 0%, rgba(88,28,135,0.18) 60%, transparent 100%)',
-          }}
-        />
-
-        {/* Subtle Vignette Overlay so background photo shines clearly while text stays crisp */}
+        {/* Static Dreamy Mystic Ambient Gradients (zero filter:blur / zero 60fps mobile GPU drain) */}
         <div
           className="absolute inset-0"
           style={{
             background: wallpaper.imageUrl
-              ? 'linear-gradient(180deg, rgba(9,6,16,0.36) 0%, rgba(14,8,24,0.18) 45%, rgba(9,6,16,0.46) 100%)'
-              : 'radial-gradient(ellipse at top, rgba(38,18,64,0.55) 0%, rgba(9,6,16,0.92) 78%)',
+              ? 'radial-gradient(circle at 12% 10%, rgba(225,29,72,0.22) 0%, transparent 45%), radial-gradient(circle at 88% 45%, rgba(147,51,234,0.22) 0%, transparent 48%), linear-gradient(180deg, rgba(9,6,16,0.34) 0%, rgba(14,8,24,0.16) 45%, rgba(9,6,16,0.44) 100%)'
+              : 'radial-gradient(circle at 12% 10%, rgba(225,29,72,0.28) 0%, transparent 48%), radial-gradient(circle at 88% 42%, rgba(147,51,234,0.28) 0%, transparent 50%), radial-gradient(ellipse at top, rgba(38,18,64,0.55) 0%, rgba(9,6,16,0.92) 78%)',
           }}
         />
       </div>
@@ -761,6 +775,7 @@ export function App() {
         className="w-full max-w-[480px] min-h-[100dvh] flex flex-col relative z-10 sm:border-x sm:border-purple-300/15 app-theme-text"
         data-custom-text={wallpaper.textColor.toLowerCase() !== '#faf5ff' ? 'true' : 'false'}
         data-weight-boost={wallpaper.textBoldness !== 2 ? 'true' : 'false'}
+        data-card-blur={(wallpaper.cardBlur ?? 0) > 0 ? 'true' : 'false'}
       >
         {/* Sticky Top Translucent Velvet Header */}
         <header className="sticky top-0 z-30 glass-chrome border-b border-purple-300/18 px-4 pt-3.5 pb-3 space-y-2.5 shadow-[0_8px_28px_rgba(0,0,0,0.32)]">
@@ -963,115 +978,124 @@ export function App() {
             />
           )}
 
-          {activeTab === 'wheel' && (
-            <LuckyWheelTab
-              places={activePlaces}
-              vetoedIds={vetoedIds}
-              areaShortName={selectedArea.shortName}
-              onSelectResult={handleSelectResult}
-            />
-          )}
+          <Suspense
+            fallback={
+              <div className="glass-panel rounded-3xl py-14 flex flex-col items-center justify-center gap-2 text-xs font-bold text-[#DFCEF0]">
+                <Loader2 className="w-5 h-5 text-rose-400 animate-spin" />
+                <span>Đang mở nhanh...</span>
+              </div>
+            }
+          >
+            {activeTab === 'wheel' && (
+              <LuckyWheelTab
+                places={activePlaces}
+                vetoedIds={vetoedIds}
+                areaShortName={selectedArea.shortName}
+                onSelectResult={handleSelectResult}
+              />
+            )}
 
-          {activeTab === 'mood' && (
-            <MoodWeatherTab
-              places={activePlaces}
-              vetoedIds={vetoedIds}
-              weather={weather}
-              areaShortName={selectedArea.shortName}
-              onOverrideWeather={handleOverrideWeather}
-              onSelectResult={handleSelectResult}
-              onOpenMenu={(p) => {
-                setMenuPlace(p)
-                handleEnsureExactAddress(p)
-              }}
-            />
-          )}
+            {activeTab === 'mood' && (
+              <MoodWeatherTab
+                places={activePlaces}
+                vetoedIds={vetoedIds}
+                weather={weather}
+                areaShortName={selectedArea.shortName}
+                onOverrideWeather={handleOverrideWeather}
+                onSelectResult={handleSelectResult}
+                onOpenMenu={(p) => {
+                  setMenuPlace(p)
+                  handleEnsureExactAddress(p)
+                }}
+              />
+            )}
 
-          {activeTab === 'chat' && (
-            <ChatFriendsTab
-              myProfile={myProfile}
-              friends={friends}
-              incomingRequests={incomingRequests}
-              shareablePlaces={[...favorites, ...activePlaces]}
-              pushConfig={pushConfig}
-              prefilledFriendCode={prefilledFriendCode}
-              onClearPrefilledCode={() => setPrefilledFriendCode(null)}
-              onUpdateProfile={setMyProfile}
-              onFirebaseConnected={() => setFbSessionKey((k) => k + 1)}
-              onMarkChatSeen={handleMarkChatSeen}
-              onOpenPushSettings={() => {
-                setSettingsInitialSection('general')
-                setIsWallpaperModalOpen(true)
-              }}
-              onShowToast={showToast}
-            />
-          )}
+            {activeTab === 'chat' && (
+              <ChatFriendsTab
+                myProfile={myProfile}
+                friends={friends}
+                incomingRequests={incomingRequests}
+                shareablePlaces={[...favorites, ...activePlaces]}
+                pushConfig={pushConfig}
+                prefilledFriendCode={prefilledFriendCode}
+                onClearPrefilledCode={() => setPrefilledFriendCode(null)}
+                onUpdateProfile={setMyProfile}
+                onFirebaseConnected={() => setFbSessionKey((k) => k + 1)}
+                onMarkChatSeen={handleMarkChatSeen}
+                onOpenPushSettings={() => {
+                  setSettingsInitialSection('general')
+                  setIsWallpaperModalOpen(true)
+                }}
+                onShowToast={showToast}
+              />
+            )}
 
-          {activeTab === 'favorites' && (
-            <FavoritesHistoryTab
-              favorites={favorites}
-              history={history}
-              areaShortName={selectedArea.shortName}
-              avoidRecentEnabled={avoidRecentEnabled}
-              includeFavoritesInPool={includeFavoritesInPool}
-              maxVetoes={maxVetoes}
-              vetoesUsed={vetoesUsed}
-              isSyncedCouple={Boolean(primaryFriend)}
-              onToggleAvoidRecent={setAvoidRecentEnabled}
-              onToggleIncludeFavorites={setIncludeFavoritesInPool}
-              onAddFavorite={(p) => {
-                setFavorites((prev) => {
-                  const next = [p, ...prev]
-                  if (primaryFriend) {
-                    pushSharedCoupleData(primaryFriend.roomId, { favorites: next }).catch(() => undefined)
-                  }
-                  return next
-                })
-                showToast(`🥀 Đã thêm "${p.name}" vào Quán Tủ!`)
-              }}
-              onRemoveFavorite={(id) =>
-                setFavorites((prev) => {
-                  const next = prev.filter((p) => p.id !== id)
-                  if (primaryFriend) {
-                    pushSharedCoupleData(primaryFriend.roomId, { favorites: next }).catch(() => undefined)
-                  }
-                  return next
-                })
-              }
-              onUpdateDiaryNote={(entryId, note) => {
-                setHistory((prev) => {
-                  const next = prev.map((h) => (h.id === entryId ? { ...h, diaryNote: note } : h))
-                  if (primaryFriend) {
-                    pushSharedCoupleData(primaryFriend.roomId, { history: next }).catch(() => undefined)
-                  }
-                  return next
-                })
-                showToast('📝 Đã lưu nhật ký hẹn hò!')
-              }}
-              onClearHistory={() => {
-                setHistory([])
-                if (primaryFriend) {
-                  pushSharedCoupleData(primaryFriend.roomId, { history: [] }).catch(() => undefined)
+            {activeTab === 'favorites' && (
+              <FavoritesHistoryTab
+                favorites={favorites}
+                history={history}
+                areaShortName={selectedArea.shortName}
+                avoidRecentEnabled={avoidRecentEnabled}
+                includeFavoritesInPool={includeFavoritesInPool}
+                maxVetoes={maxVetoes}
+                vetoesUsed={vetoesUsed}
+                isSyncedCouple={Boolean(primaryFriend)}
+                onToggleAvoidRecent={setAvoidRecentEnabled}
+                onToggleIncludeFavorites={setIncludeFavoritesInPool}
+                onAddFavorite={(p) => {
+                  setFavorites((prev) => {
+                    const next = [p, ...prev]
+                    if (primaryFriend) {
+                      pushSharedCoupleData(primaryFriend.roomId, { favorites: next }).catch(() => undefined)
+                    }
+                    return next
+                  })
+                  showToast(`🥀 Đã thêm "${p.name}" vào Quán Tủ!`)
+                }}
+                onRemoveFavorite={(id) =>
+                  setFavorites((prev) => {
+                    const next = prev.filter((p) => p.id !== id)
+                    if (primaryFriend) {
+                      pushSharedCoupleData(primaryFriend.roomId, { favorites: next }).catch(() => undefined)
+                    }
+                    return next
+                  })
                 }
-                showToast('Đã dọn sạch lịch sử đi ăn!')
-              }}
-              onPickPlace={handleSelectResult}
-              onOpenMenu={(p) => {
-                setMenuPlace(p)
-                handleEnsureExactAddress(p)
-              }}
-              onChangeMaxVetoes={(val) => {
-                setMaxVetoes(val)
-                setVetoesUsed(0)
-                setVetoedIds([])
-              }}
-              onResetSessionVetoes={() => {
-                setVetoesUsed(0)
-                setVetoedIds([])
-                showToast('🟥 Đã nạp đầy Thẻ Đỏ cho buổi hẹn mới!')
-              }}
-            />
-          )}
+                onUpdateDiaryNote={(entryId, note) => {
+                  setHistory((prev) => {
+                    const next = prev.map((h) => (h.id === entryId ? { ...h, diaryNote: note } : h))
+                    if (primaryFriend) {
+                      pushSharedCoupleData(primaryFriend.roomId, { history: next }).catch(() => undefined)
+                    }
+                    return next
+                  })
+                  showToast('📝 Đã lưu nhật ký hẹn hò!')
+                }}
+                onClearHistory={() => {
+                  setHistory([])
+                  if (primaryFriend) {
+                    pushSharedCoupleData(primaryFriend.roomId, { history: [] }).catch(() => undefined)
+                  }
+                  showToast('Đã dọn sạch lịch sử đi ăn!')
+                }}
+                onPickPlace={handleSelectResult}
+                onOpenMenu={(p) => {
+                  setMenuPlace(p)
+                  handleEnsureExactAddress(p)
+                }}
+                onChangeMaxVetoes={(val) => {
+                  setMaxVetoes(val)
+                  setVetoesUsed(0)
+                  setVetoedIds([])
+                }}
+                onResetSessionVetoes={() => {
+                  setVetoesUsed(0)
+                  setVetoedIds([])
+                  showToast('🟥 Đã nạp đầy Thẻ Đỏ cho buổi hẹn mới!')
+                }}
+              />
+            )}
+          </Suspense>
         </main>
 
         {/* Bottom Translucent Velvet Navigation Bar (5 Tabs) */}
@@ -1113,179 +1137,185 @@ export function App() {
           })}
         </nav>
 
-        {/* Modals */}
-        <AreaMapModal
-          isOpen={isMapModalOpen}
-          onClose={() => setIsMapModalOpen(false)}
-          selectedArea={selectedArea}
-          places={mapPlaces.filter((p) => !hiddenPlaceIds.includes(p.id))}
-          isLoadingPlaces={isLoadingPlaces}
-          mapStatusText={mapStatusText}
-          savedLocations={savedLocations}
-          onSaveLocationSlot={(key, area) => {
-            const labels = {
-              my_home: { label: 'Nhà Anh', emoji: '🏠' },
-              partner_home: { label: 'Nhà Em', emoji: '🏡' },
-              work: { label: 'Công ty', emoji: '🏢' },
-            }[key]
-            setSavedLocations((prev) => ({
-              ...prev,
-              [key]: { key, label: labels.label, emoji: labels.emoji, area },
-            }))
-            showToast(`${labels.emoji} Đã lưu "${area.shortName}" làm ${labels.label}!`)
-          }}
-          onSelectArea={(nextArea) => {
-            setSelectedArea(nextArea)
-            setMapPlaces([])
-          }}
-          onDeletePlace={handleHideBadPlace}
-        />
+        {/* Lazy-loaded Modals (mounted ONLY when opened — saves ~250KB+ on initial phone startup!) */}
+        <Suspense fallback={null}>
+          {isMapModalOpen && (
+            <AreaMapModal
+              isOpen={isMapModalOpen}
+              onClose={() => setIsMapModalOpen(false)}
+              selectedArea={selectedArea}
+              places={mapPlaces.filter((p) => !hiddenPlaceIds.includes(p.id))}
+              isLoadingPlaces={isLoadingPlaces}
+              mapStatusText={mapStatusText}
+              savedLocations={savedLocations}
+              onSaveLocationSlot={(key, area) => {
+                const labels = {
+                  my_home: { label: 'Nhà Anh', emoji: '🏠' },
+                  partner_home: { label: 'Nhà Em', emoji: '🏡' },
+                  work: { label: 'Công ty', emoji: '🏢' },
+                }[key]
+                setSavedLocations((prev) => ({
+                  ...prev,
+                  [key]: { key, label: labels.label, emoji: labels.emoji, area },
+                }))
+                showToast(`${labels.emoji} Đã lưu "${area.shortName}" làm ${labels.label}!`)
+              }}
+              onSelectArea={(nextArea) => {
+                setSelectedArea(nextArea)
+                setMapPlaces([])
+              }}
+              onDeletePlace={handleHideBadPlace}
+            />
+          )}
 
-        <DecisionModal
-          place={decision?.place ?? null}
-          mode={decision?.mode ?? 'wheel'}
-          weather={weather}
-          vetoesRemaining={vetoesRemaining}
-          maxVetoes={maxVetoes}
-          isFavorite={
-            decision ? favorites.some((f) => f.id === decision.place.id) : false
-          }
-          customMenuItems={
-            decision ? customMenusByPlace[decision.place.id] || [] : []
-          }
-          rating={decision ? coupleRatings[decision.place.id] : undefined}
-          onRatePlace={async (place, stars, note) => {
-            const next: CoupleRating = {
-              placeId: place.id,
-              placeName: place.name,
-              stars,
-              note,
-              ratedBy: myProfile.name,
-              updatedAt: Date.now(),
-            }
-            setCoupleRatings((prev) => ({ ...prev, [place.id]: next }))
-            await saveCoupleRating(next)
-            showToast(`⭐ Đã chấm ${stars} sao cho "${place.name}" (đã đồng bộ 2 máy)!`)
-          }}
-          onClose={() => setDecision(null)}
-          onConfirmGo={handleConfirmGo}
-          onVeto={handleVetoPlace}
-          onToggleFavorite={handleToggleFavorite}
-          onOpenMenu={(p) => {
-            setMenuPlace(p)
-            handleEnsureExactAddress(p)
-          }}
-          onEnsureAddress={handleEnsureExactAddress}
-          onDeletePlace={handleHideBadPlace}
-          onShareToChat={async (p) => {
-            if (friends.length > 0) {
-              try {
-                await sendChatMessage(myProfile, friends[0], { type: 'place', place: p })
-                setDecision(null)
-                setActiveTab('chat')
-                showToast(`💬 Đã gửi quán "${p.name}" rủ ${friends[0].name} đi ăn!`)
-              } catch {
-                showToast('Không gửi được tin nhắn — kiểm tra kết nối Firebase nhé!')
-              }
-            } else {
-              setDecision(null)
-              setActiveTab('chat')
-              showToast('💬 Hãy quét mã QR kết bạn trước rồi gửi quán rủ đi ăn nhé!')
-            }
-          }}
-        />
+          {decision && (
+            <DecisionModal
+              place={decision.place}
+              mode={decision.mode}
+              weather={weather}
+              vetoesRemaining={vetoesRemaining}
+              maxVetoes={maxVetoes}
+              isFavorite={favorites.some((f) => f.id === decision.place.id)}
+              customMenuItems={customMenusByPlace[decision.place.id] || []}
+              rating={coupleRatings[decision.place.id]}
+              onRatePlace={async (place, stars, note) => {
+                const next: CoupleRating = {
+                  placeId: place.id,
+                  placeName: place.name,
+                  stars,
+                  note,
+                  ratedBy: myProfile.name,
+                  updatedAt: Date.now(),
+                }
+                setCoupleRatings((prev) => ({ ...prev, [place.id]: next }))
+                await saveCoupleRating(next)
+                showToast(`⭐ Đã chấm ${stars} sao cho "${place.name}" (đã đồng bộ 2 máy)!`)
+              }}
+              onClose={() => setDecision(null)}
+              onConfirmGo={handleConfirmGo}
+              onVeto={handleVetoPlace}
+              onToggleFavorite={handleToggleFavorite}
+              onOpenMenu={(p) => {
+                setMenuPlace(p)
+                handleEnsureExactAddress(p)
+              }}
+              onEnsureAddress={handleEnsureExactAddress}
+              onDeletePlace={handleHideBadPlace}
+              onShareToChat={async (p) => {
+                if (friends.length > 0) {
+                  try {
+                    await sendChatMessage(myProfile, friends[0], { type: 'place', place: p })
+                    setDecision(null)
+                    setActiveTab('chat')
+                    showToast(`💬 Đã gửi quán "${p.name}" rủ ${friends[0].name} đi ăn!`)
+                  } catch {
+                    showToast('Không gửi được tin nhắn — kiểm tra kết nối Firebase nhé!')
+                  }
+                } else {
+                  setDecision(null)
+                  setActiveTab('chat')
+                  showToast('💬 Hãy quét mã QR kết bạn trước rồi gửi quán rủ đi ăn nhé!')
+                }
+              }}
+            />
+          )}
 
-        <MenuDrawerModal
-          place={menuPlace}
-          customItems={menuPlace ? customMenusByPlace[menuPlace.id] || [] : []}
-          onClose={() => setMenuPlace(null)}
-          onAddCustomDish={(placeId, item) => {
-            setCustomMenusByPlace((prev) => ({
-              ...prev,
-              [placeId]: [item, ...(prev[placeId] || [])],
-            }))
-            showToast(`🥀 Đã lưu món "${item.name}" vào menu quán!`)
-          }}
-          onRemoveCustomDish={(placeId, itemId) => {
-            setCustomMenusByPlace((prev) => ({
-              ...prev,
-              [placeId]: (prev[placeId] || []).filter((i) => i.id !== itemId),
-            }))
-          }}
-          onChooseThisPlace={(p) => {
-            setDecision({ place: p, mode: 'manual' })
-          }}
-        />
+          {menuPlace && (
+            <MenuDrawerModal
+              place={menuPlace}
+              customItems={customMenusByPlace[menuPlace.id] || []}
+              onClose={() => setMenuPlace(null)}
+              onAddCustomDish={(placeId, item) => {
+                setCustomMenusByPlace((prev) => ({
+                  ...prev,
+                  [placeId]: [item, ...(prev[placeId] || [])],
+                }))
+                showToast(`🥀 Đã lưu món "${item.name}" vào menu quán!`)
+              }}
+              onRemoveCustomDish={(placeId, itemId) => {
+                setCustomMenusByPlace((prev) => ({
+                  ...prev,
+                  [placeId]: (prev[placeId] || []).filter((i) => i.id !== itemId),
+                }))
+              }}
+              onChooseThisPlace={(p) => {
+                setDecision({ place: p, mode: 'manual' })
+              }}
+            />
+          )}
 
-        <WallpaperModal
-          isOpen={isWallpaperModalOpen}
-          initialSection={settingsInitialSection}
-          config={wallpaper}
-          myCode={myProfile.code}
-          pushConfig={pushConfig}
-          avoidRecentEnabled={avoidRecentEnabled}
-          includeFavoritesInPool={includeFavoritesInPool}
-          maxVetoes={maxVetoes}
-          vetoesUsed={vetoesUsed}
-          hiddenCount={hiddenPlaceIds.length}
-          canInstallPwa={Boolean(deferredInstallPrompt)}
-          anniversaryDate={anniversaryDate}
-          dislikedPresetIds={dislikedPresetIds}
-          customDislikes={customDislikes}
-          onSavePushConfig={async (nextCfg) => {
-            setPushConfig(nextCfg)
-            await savePushConfig(nextCfg)
-            if (nextCfg.oneSignalAppId) {
-              initOneSignalPush(nextCfg, myProfile.code)
-            }
-          }}
-          onShowToast={showToast}
-          onChangeAnniversaryDate={(date) => {
-            setAnniversaryDate(date)
-            if (primaryFriend) {
-              pushSharedCoupleData(primaryFriend.roomId, { anniversaryDate: date }).catch(() => undefined)
-            }
-          }}
-          onToggleDislikePreset={(id) => {
-            setDislikedPresetIds((prev) =>
-              prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-            )
-          }}
-          onAddCustomDislike={(kw) => {
-            setCustomDislikes((prev) => (prev.includes(kw) ? prev : [...prev, kw]))
-            showToast(`🚫 App sẽ tự động né món "${kw}"!`)
-          }}
-          onRemoveCustomDislike={(kw) => {
-            setCustomDislikes((prev) => prev.filter((x) => x !== kw))
-          }}
-          onInstallPwa={async () => {
-            if (!deferredInstallPrompt) return
-            deferredInstallPrompt.prompt()
-            await deferredInstallPrompt.userChoice
-            setDeferredInstallPrompt(null)
-          }}
-          onClose={() => {
-            setIsWallpaperModalOpen(false)
-            setSettingsInitialSection('appearance')
-          }}
-          onChange={setWallpaper}
-          onToggleAvoidRecent={setAvoidRecentEnabled}
-          onToggleIncludeFavorites={setIncludeFavoritesInPool}
-          onChangeMaxVetoes={(val) => {
-            setMaxVetoes(val)
-            setVetoesUsed(0)
-            setVetoedIds([])
-          }}
-          onResetSessionVetoes={() => {
-            setVetoesUsed(0)
-            setVetoedIds([])
-            showToast('🟥 Đã nạp đầy Thẻ Đỏ cho buổi hẹn mới!')
-          }}
-          onRestoreHiddenPlaces={() => {
-            setHiddenPlaceIds([])
-            showToast('✨ Đã khôi phục toàn bộ quán từng ẩn!')
-          }}
-        />
+          {isWallpaperModalOpen && (
+            <WallpaperModal
+              isOpen={isWallpaperModalOpen}
+              initialSection={settingsInitialSection}
+              config={wallpaper}
+              myCode={myProfile.code}
+              pushConfig={pushConfig}
+              avoidRecentEnabled={avoidRecentEnabled}
+              includeFavoritesInPool={includeFavoritesInPool}
+              maxVetoes={maxVetoes}
+              vetoesUsed={vetoesUsed}
+              hiddenCount={hiddenPlaceIds.length}
+              canInstallPwa={Boolean(deferredInstallPrompt)}
+              anniversaryDate={anniversaryDate}
+              dislikedPresetIds={dislikedPresetIds}
+              customDislikes={customDislikes}
+              onSavePushConfig={async (nextCfg) => {
+                setPushConfig(nextCfg)
+                await savePushConfig(nextCfg)
+                if (nextCfg.oneSignalAppId) {
+                  initOneSignalPush(nextCfg, myProfile.code)
+                }
+              }}
+              onShowToast={showToast}
+              onChangeAnniversaryDate={(date) => {
+                setAnniversaryDate(date)
+                if (primaryFriend) {
+                  pushSharedCoupleData(primaryFriend.roomId, { anniversaryDate: date }).catch(() => undefined)
+                }
+              }}
+              onToggleDislikePreset={(id) => {
+                setDislikedPresetIds((prev) =>
+                  prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+                )
+              }}
+              onAddCustomDislike={(kw) => {
+                setCustomDislikes((prev) => (prev.includes(kw) ? prev : [...prev, kw]))
+                showToast(`🚫 App sẽ tự động né món "${kw}"!`)
+              }}
+              onRemoveCustomDislike={(kw) => {
+                setCustomDislikes((prev) => prev.filter((x) => x !== kw))
+              }}
+              onInstallPwa={async () => {
+                if (!deferredInstallPrompt) return
+                deferredInstallPrompt.prompt()
+                await deferredInstallPrompt.userChoice
+                setDeferredInstallPrompt(null)
+              }}
+              onClose={() => {
+                setIsWallpaperModalOpen(false)
+                setSettingsInitialSection('appearance')
+              }}
+              onChange={setWallpaper}
+              onToggleAvoidRecent={setAvoidRecentEnabled}
+              onToggleIncludeFavorites={setIncludeFavoritesInPool}
+              onChangeMaxVetoes={(val) => {
+                setMaxVetoes(val)
+                setVetoesUsed(0)
+                setVetoedIds([])
+              }}
+              onResetSessionVetoes={() => {
+                setVetoesUsed(0)
+                setVetoedIds([])
+                showToast('🟥 Đã nạp đầy Thẻ Đỏ cho buổi hẹn mới!')
+              }}
+              onRestoreHiddenPlaces={() => {
+                setHiddenPlaceIds([])
+                showToast('✨ Đã khôi phục toàn bộ quán từng ẩn!')
+              }}
+            />
+          )}
+        </Suspense>
       </div>
     </div>
   )
