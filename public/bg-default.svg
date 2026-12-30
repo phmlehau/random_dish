@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 960" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0E0521"/>
+      <stop offset="42%" stop-color="#230E44"/>
+      <stop offset="76%" stop-color="#43124B"/>
+      <stop offset="100%" stop-color="#190826"/>
+    </linearGradient>
+    <radialGradient id="roseGlow" cx="22%" cy="18%" r="48%">
+      <stop offset="0%" stop-color="#F43F5E" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#F43F5E" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="violetGlow" cx="84%" cy="38%" r="52%">
+      <stop offset="0%" stop-color="#A855F7" stop-opacity="0.38"/>
+      <stop offset="100%" stop-color="#A855F7" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="lanternGlow" cx="50%" cy="84%" r="54%">
+      <stop offset="0%" stop-color="#FB7185" stop-opacity="0.28"/>
+      <stop offset="55%" stop-color="#F59E0B" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#090610" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="moonHalo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FDE68A" stop-opacity="0.55"/>
+      <stop offset="55%" stop-color="#FBCFE8" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#FBCFE8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Rich Velvet Twilight Sky -->
+  <rect width="480" height="960" fill="url(#sky)"/>
+  <rect width="480" height="960" fill="url(#roseGlow)"/>
+  <rect width="480" height="960" fill="url(#violetGlow)"/>
+  <rect width="480" height="960" fill="url(#lanternGlow)"/>
+
+  <!-- Crescent Moon & Soft Halo -->
+  <circle cx="372" cy="148" r="78" fill="url(#moonHalo)"/>
+  <path d="M364 114 A34 34 0 1 0 404 158 A26 26 0 1 1 364 114 Z" fill="#FEF3C7" opacity="0.92"/>
+
+  <!-- Delicate Twinkling Stars & Sparkles -->
+  <g fill="#FFF5F7">
+    <path d="M88 122 L91 131 L100 134 L91 137 L88 146 L85 137 L76 134 L85 131 Z" fill="#FDE68A" opacity="0.9"/>
+    <path d="M242 86 L244 92 L250 94 L244 96 L242 102 L240 96 L234 94 L240 92 Z" fill="#FBCFE8" opacity="0.85"/>
+    <path d="M418 268 L421 276 L429 279 L421 282 L418 290 L415 282 L407 279 L415 276 Z" fill="#E9D5FF" opacity="0.8"/>
+    <path d="M62 342 L64 349 L71 351 L64 353 L62 360 L60 353 L53 351 L60 349 Z" fill="#F9A8D4" opacity="0.75"/>
+    <circle cx="145" cy="74" r="2" opacity="0.8"/>
+    <circle cx="192" cy="156" r="1.8" opacity="0.65"/>
+    <circle cx="298" cy="120" r="2.2" opacity="0.75"/>
+    <circle cx="326" cy="212" r="1.5" opacity="0.6"/>
+    <circle cx="118" cy="242" r="1.8" opacity="0.7"/>
+    <circle cx="52" cy="204" r="2.2" opacity="0.65"/>
+    <circle cx="436" cy="196" r="1.8" opacity="0.7"/>
+    <circle cx="212" cy="276" r="1.5" opacity="0.5"/>
+    <circle cx="360" cy="336" r="2" opacity="0.65"/>
+    <circle cx="154" cy="402" r="1.6" opacity="0.5"/>
+    <circle cx="292" cy="440" r="1.8" opacity="0.55"/>
+    <circle cx="420" cy="472" r="1.6" opacity="0.5"/>
+  </g>
+
+  <!-- Floating Tiny Hearts in the Night Sky -->
+  <g opacity="0.32" fill="#FDA4AF">
+    <path d="M132 192 C132 187, 125 185, 122 189 C119 193, 132 201, 132 201 C132 201, 145 193, 142 189 C139 185, 132 187, 132 192 Z"/>
+    <path d="M320 282 C320 278, 314 276, 312 279 C310 282, 320 289, 320 289 C320 289, 330 282, 328 279 C326 276, 320 278, 320 282 Z"/>
+    <path d="M84 484 C84 480, 78 478, 76 481 C74 484, 84 491, 84 491 C84 491, 94 484, 92 481 C90 478, 84 480, 84 484 Z"/>
+  </g>
+
+  <!-- Dreamy Layered Night Clouds -->
+  <path d="M-20 620 Q80 570 180 605 T390 590 T510 620 L510 960 L-20 960 Z" fill="#180A2D" opacity="0.55"/>
+  <path d="M-20 700 Q110 645 240 688 T500 675 L500 960 L-20 960 Z" fill="#120724" opacity="0.72"/>
+
+  <!-- Cozy Evening Food Street Lantern String & Distant Rooftops -->
+  <path d="M-10 742 Q125 796 245 776 T490 732" fill="none" stroke="#FBCFE8" stroke-width="1.6" opacity="0.35"/>
+  <g>
+    <!-- Glowing Street Lanterns -->
+    <circle cx="58" cy="766" r="22" fill="#FB7185" opacity="0.18"/>
+    <rect x="51" y="758" width="14" height="18" rx="7" fill="#FB7185" opacity="0.75"/>
+    <circle cx="152" cy="784" r="24" fill="#FDE68A" opacity="0.18"/>
+    <rect x="145" y="775" width="14" height="18" rx="7" fill="#FCD34D" opacity="0.78"/>
+    <circle cx="252" cy="777" r="22" fill="#F472B6" opacity="0.18"/>
+    <rect x="245" y="768" width="14" height="18" rx="7" fill="#F472B6" opacity="0.75"/>
+    <circle cx="348" cy="762" r="24" fill="#FDE68A" opacity="0.18"/>
+    <rect x="341" y="753" width="14" height="18" rx="7" fill="#FBBF24" opacity="0.78"/>
+    <circle cx="432" cy="744" r="22" fill="#FB7185" opacity="0.18"/>
+    <rect x="425" y="736" width="14" height="18" rx="7" fill="#FB7185" opacity="0.75"/>
+  </g>
+
+  <!-- Warm City Skyline Silhouette at Bottom -->
+  <path d="M0 845 L46 845 L46 815 L94 815 L94 852 L144 852 L144 824 L204 824 L204 856 L266 856 L266 818 L324 818 L324 848 L382 848 L382 820 L438 820 L438 852 L480 852 L480 960 L0 960 Z" fill="#0A0414" opacity="0.88"/>
+  <!-- Tiny Warm Windows -->
+  <g fill="#FDE68A" opacity="0.35">
+    <rect x="58" y="828" width="6" height="8" rx="1"/>
+    <rect x="74" y="828" width="6" height="8" rx="1"/>
+    <rect x="160" y="838" width="7" height="8" rx="1"/>
+    <rect x="178" y="838" width="7" height="8" rx="1"/>
+    <rect x="282" y="832" width="6" height="8" rx="1"/>
+    <rect x="298" y="832" width="6" height="8" rx="1"/>
+    <rect x="398" y="834" width="6" height="8" rx="1"/>
+    <rect x="414" y="834" width="6" height="8" rx="1"/>
+  </g>
+</svg>

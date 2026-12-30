@@ -28,8 +28,84 @@
       href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&display=swap"
       rel="stylesheet"
     />
+    <style>
+      #app-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        background:
+          radial-gradient(circle at 22% 20%, rgba(244, 63, 94, 0.36) 0%, transparent 48%),
+          radial-gradient(circle at 80% 30%, rgba(168, 85, 247, 0.36) 0%, transparent 50%),
+          linear-gradient(155deg, #100622 0%, #240D45 50%, #44103B 100%);
+        transition: opacity 0.38s ease, transform 0.38s ease;
+      }
+      #app-splash.splash-hide {
+        opacity: 0;
+        transform: scale(1.03);
+        pointer-events: none;
+      }
+      #app-splash .splash-icon {
+        width: 132px;
+        height: 132px;
+        border-radius: 32px;
+        box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55), 0 0 36px rgba(244, 63, 94, 0.45);
+        border: 2.5px solid rgba(251, 207, 232, 0.65);
+        animation: splashBob 1.8s ease-in-out infinite;
+      }
+      #app-splash .splash-title {
+        font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+        font-size: 26px;
+        font-weight: 800;
+        letter-spacing: -0.3px;
+        background: linear-gradient(90deg, #FFF1F2, #FBCFE8, #E9D5FF);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+      #app-splash .splash-sub {
+        font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+        font-size: 12px;
+        font-weight: 600;
+        color: #E9D5FF;
+        opacity: 0.9;
+        margin-top: -8px;
+      }
+      #app-splash .splash-bar {
+        width: 136px;
+        height: 4px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.14);
+        overflow: hidden;
+        margin-top: 4px;
+      }
+      #app-splash .splash-bar-fill {
+        width: 55%;
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #F43F5E, #FDE68A, #C084FC);
+        animation: splashSlide 1.1s ease-in-out infinite;
+      }
+      @keyframes splashBob {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-6px); }
+      }
+      @keyframes splashSlide {
+        0% { transform: translateX(-100%); }
+        100% { transform: translateX(220%); }
+      }
+    </style>
   </head>
   <body class="bg-[#090610] text-[#F5EEFF] antialiased selection:bg-[#F43F5E]/35">
+    <div id="app-splash" aria-hidden="true">
+      <img src="./icons/icon-512.png?v=2" alt="Chọn món ăn nào" class="splash-icon" />
+      <div class="splash-title">Chọn món ăn nào</div>
+      <div class="splash-sub">Đi ăn cùng nhau cho hết cảnh "tùy" 💕</div>
+      <div class="splash-bar"><div class="splash-bar-fill"></div></div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

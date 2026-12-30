@@ -237,6 +237,22 @@ export function App() {
     }, 3800)
   }, [])
 
+  // Smoothly dismiss the 0ms HTML launch splash screen once React is ready
+  useEffect(() => {
+    const splash = document.getElementById('app-splash')
+    if (!splash) return
+    const t1 = window.setTimeout(() => {
+      splash.classList.add('splash-hide')
+    }, 650)
+    const t2 = window.setTimeout(() => {
+      splash.remove()
+    }, 1080)
+    return () => {
+      window.clearTimeout(t1)
+      window.clearTimeout(t2)
+    }
+  }, [])
+
   // Persist user data
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.AREA, JSON.stringify(selectedArea))
@@ -723,10 +739,10 @@ export function App() {
 
   return (
     <div className="min-h-[100dvh] bg-[#090610] text-[#F5EEFF] flex justify-center relative overflow-x-hidden">
-      {/* FULLSCREEN MOBILE-OPTIMIZED WALLPAPER LAYER (GPU-lightweight, zero continuous blur animation!) */}
+      {/* FULLSCREEN MOBILE-OPTIMIZED WALLPAPER LAYER (GPU-lightweight, with default starry night backdrop!) */}
       <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden flex justify-center">
         <div className="w-full max-w-[480px] h-[100dvh] relative overflow-hidden">
-          {wallpaper.imageUrl && (
+          {wallpaper.imageUrl ? (
             <>
               {/* Lightweight ambient backdrop when showing full uncropped photo (contain mode) */}
               {wallpaper.fitMode !== 'cover' && (
@@ -756,6 +772,13 @@ export function App() {
                 }}
               />
             </>
+          ) : (
+            <img
+              src={`${import.meta.env.BASE_URL}bg-default.svg`}
+              alt=""
+              aria-hidden="true"
+              className="w-full h-full object-cover opacity-95"
+            />
           )}
         </div>
 

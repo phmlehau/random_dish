@@ -7,7 +7,7 @@ try {
   // Offline fallback
 }
 
-const STATIC_CACHE = 'chon-mon-static-v5'
+const STATIC_CACHE = 'chon-mon-static-v6'
 
 self.addEventListener('install', () => {
   self.skipWaiting()
@@ -47,7 +47,8 @@ self.addEventListener('fetch', (event) => {
   if (
     url.pathname.includes('/assets/') ||
     url.pathname.includes('/stickers/') ||
-    url.pathname.includes('/icons/')
+    url.pathname.includes('/icons/') ||
+    url.pathname.endsWith('/bg-default.svg')
   ) {
     event.respondWith(
       caches.match(event.request).then((cached) => {
