@@ -7,7 +7,7 @@ try {
   // Offline fallback
 }
 
-const STATIC_CACHE = 'chon-mon-static-v4'
+const STATIC_CACHE = 'chon-mon-static-v5'
 
 self.addEventListener('install', () => {
   self.skipWaiting()
