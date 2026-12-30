@@ -15,10 +15,14 @@ declare global {
 
 const STORAGE_PUSH_CONFIG_KEY = 'chon_mon_push_config_v1'
 
-// Optional built-in defaults (can be populated via env or saved in Firebase appConfig/push)
+// Built-in public defaults (non-secret App ID + Cloudflare Worker endpoint; REST API Key stays secret in Worker!)
 const DEFAULT_PUSH_CONFIG: PushConfig = {
-  oneSignalAppId: (import.meta.env.VITE_ONESIGNAL_APP_ID || '').trim(),
-  pushWorkerUrl: (import.meta.env.VITE_PUSH_WORKER_URL || '').trim(),
+  oneSignalAppId:
+    (import.meta.env.VITE_ONESIGNAL_APP_ID || '').trim() ||
+    '7a53e403-7ae1-492e-874c-e69bfd8390d7',
+  pushWorkerUrl:
+    (import.meta.env.VITE_PUSH_WORKER_URL || '').trim() ||
+    'https://chon-mon-push.phamhau1306.workers.dev',
 }
 
 let initializedAppId: string | null = null
