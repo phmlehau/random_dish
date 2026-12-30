@@ -5,7 +5,10 @@ import App from './App.tsx'
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => undefined)
+    const scope = import.meta.env.BASE_URL || '/'
+    navigator.serviceWorker
+      .register(`${scope}OneSignalSDKWorker.js`, { scope })
+      .catch(() => undefined)
   })
 }
 

@@ -14,6 +14,7 @@ import {
 } from 'firebase/database'
 import { ChatMessage, FoodPlace, FriendContact, FriendRequest, UserProfile } from '../types'
 import { STICKERS } from '../data/stickerPack'
+import { sendRemotePushToFriend } from './pushService'
 
 export interface FirebaseConfigInput {
   apiKey: string
@@ -250,6 +251,12 @@ export async function sendFriendRequest(
     createdAt: Date.now(),
   })
 
+  sendRemotePushToFriend({
+    toCode: targetCode,
+    title: '💌 Lời mời kết bạn mới!',
+    body: `${myProfile.name} (${myProfile.code}) muốn kết bạn rủ đi ăn cùng bạn nè~`,
+  }).catch(() => undefined)
+
   return {
     ok: true,
     message: `💌 Đã gửi lời mời kết bạn tới ${targetCode}! Chờ người ấy bấm Chấp nhận nhé~`,
@@ -323,6 +330,12 @@ export async function acceptFriendRequest(
     createdAt: now,
   }
   await set(msgRef, welcomeMsg)
+
+  sendRemotePushToFriend({
+    toCode: req.fromCode,
+    title: '💖 Đã kết bạn thành công!',
+    body: `${myProfile.name} vừa chấp nhận lời mời! Vào nhắn tin rủ nhau đi ăn thôi~`,
+  }).catch(() => undefined)
 
   return friendForMe
 }
@@ -453,4 +466,11 @@ export async function sendChatMessage(
     lastMessage: preview,
     lastAt: now,
   })
+
+  // Trigger remote phone Push notification (OneSignal via Cloudflare Worker)
+  sendRemotePushToFriend({
+    toCode: friend.code,
+    title: `💬 ${myProfile.name}`,
+    body: preview,
+  }).catch(() => undefined)
 }

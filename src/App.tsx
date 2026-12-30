@@ -56,6 +56,14 @@ import {
   pushSharedCoupleData,
   subscribeSharedCoupleData,
 } from './services/coupleSyncService'
+import {
+  initOneSignalPush,
+  loadLocalPushConfig,
+  PushConfig,
+  savePushConfig,
+  showLocalPhoneNotification,
+  subscribeSharedPushConfig,
+} from './services/pushService'
 import { AreaMapModal } from './components/AreaMapModal'
 import { DecisionModal } from './components/DecisionModal'
 import { MenuDrawerModal } from './components/MenuDrawerModal'
@@ -163,6 +171,10 @@ export function App() {
   )
   const [chatSeenAt, setChatSeenAt] = useState<Record<string, number>>(() =>
     loadJson<Record<string, number>>(STORAGE_KEYS.CHAT_SEEN, {})
+  )
+  const [pushConfig, setPushConfig] = useState<PushConfig>(() => loadLocalPushConfig())
+  const [settingsInitialSection, setSettingsInitialSection] = useState<'appearance' | 'general'>(
+    'appearance'
   )
   const lastChimeAtRef = useRef<number>(Date.now())
 
@@ -356,12 +368,21 @@ export function App() {
     const unsubReq = subscribeIncomingRequests(myProfile.code, setIncomingRequests)
     const unsubFriends = subscribeFriends(myProfile.code, setFriends)
     const unsubRatings = subscribeCoupleRatings(setCoupleRatings)
+    const unsubPushCfg = subscribeSharedPushConfig(setPushConfig)
     return () => {
       unsubReq()
       unsubFriends()
       unsubRatings()
+      unsubPushCfg()
     }
   }, [myProfile.code, fbSessionKey])
+
+  // Initialize OneSignal Web Push whenever App ID or user code is ready
+  useEffect(() => {
+    if (pushConfig.oneSignalAppId && myProfile.code) {
+      initOneSignalPush(pushConfig, myProfile.code)
+    }
+  }, [pushConfig.oneSignalAppId, myProfile.code])
 
   // Recently eaten place IDs (last 3 days)
   const recentPlaceIds = useMemo(() => {
@@ -418,10 +439,24 @@ export function App() {
   }, [friends, chatSeenAt])
 
   useEffect(() => {
-    const newest = friends.reduce((max, f) => Math.max(max, f.lastAt || 0), 0)
-    if (newest > lastChimeAtRef.current && activeTab !== 'chat') {
+    let newest = 0
+    let newestFriend: FriendContact | null = null
+    for (const f of friends) {
+      if ((f.lastAt || 0) > newest) {
+        newest = f.lastAt || 0
+        newestFriend = f
+      }
+    }
+    if (newest > lastChimeAtRef.current && (activeTab !== 'chat' || document.hidden)) {
       lastChimeAtRef.current = newest
       playCuteNotificationChime()
+      if (newestFriend) {
+        showLocalPhoneNotification({
+          title: `💬 ${newestFriend.name}`,
+          body: newestFriend.lastMessage || 'Có tin nhắn mới từ người yêu nè~ 🐾',
+          tag: `chat-${newestFriend.roomId}`,
+        }).catch(() => undefined)
+      }
     }
   }, [friends, activeTab])
 
@@ -947,11 +982,16 @@ export function App() {
               friends={friends}
               incomingRequests={incomingRequests}
               shareablePlaces={[...favorites, ...activePlaces]}
+              pushConfig={pushConfig}
               prefilledFriendCode={prefilledFriendCode}
               onClearPrefilledCode={() => setPrefilledFriendCode(null)}
               onUpdateProfile={setMyProfile}
               onFirebaseConnected={() => setFbSessionKey((k) => k + 1)}
               onMarkChatSeen={handleMarkChatSeen}
+              onOpenPushSettings={() => {
+                setSettingsInitialSection('general')
+                setIsWallpaperModalOpen(true)
+              }}
               onShowToast={showToast}
             />
           )}
@@ -1168,7 +1208,10 @@ export function App() {
 
         <WallpaperModal
           isOpen={isWallpaperModalOpen}
+          initialSection={settingsInitialSection}
           config={wallpaper}
+          myCode={myProfile.code}
+          pushConfig={pushConfig}
           avoidRecentEnabled={avoidRecentEnabled}
           includeFavoritesInPool={includeFavoritesInPool}
           maxVetoes={maxVetoes}
@@ -1178,6 +1221,14 @@ export function App() {
           anniversaryDate={anniversaryDate}
           dislikedPresetIds={dislikedPresetIds}
           customDislikes={customDislikes}
+          onSavePushConfig={async (nextCfg) => {
+            setPushConfig(nextCfg)
+            await savePushConfig(nextCfg)
+            if (nextCfg.oneSignalAppId) {
+              initOneSignalPush(nextCfg, myProfile.code)
+            }
+          }}
+          onShowToast={showToast}
           onChangeAnniversaryDate={(date) => {
             setAnniversaryDate(date)
             if (primaryFriend) {
@@ -1202,7 +1253,10 @@ export function App() {
             await deferredInstallPrompt.userChoice
             setDeferredInstallPrompt(null)
           }}
-          onClose={() => setIsWallpaperModalOpen(false)}
+          onClose={() => {
+            setIsWallpaperModalOpen(false)
+            setSettingsInitialSection('appearance')
+          }}
           onChange={setWallpaper}
           onToggleAvoidRecent={setAvoidRecentEnabled}
           onToggleIncludeFavorites={setIncludeFavoritesInPool}

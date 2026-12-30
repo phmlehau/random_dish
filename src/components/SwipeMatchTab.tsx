@@ -33,6 +33,7 @@ import {
   startOnlineSwipeRoom,
   subscribeOnlineSwipeRoom,
 } from '../services/coupleSyncService'
+import { sendRemotePushToFriend } from '../services/pushService'
 
 interface SwipeMatchTabProps {
   places: FoodPlace[]
@@ -145,6 +146,11 @@ export const SwipeMatchTab: React.FC<SwipeMatchTabProps> = ({
             !celebratedOnlineMatchesRef.current.has(`${room.createdAt}-${p.id}`)
           ) {
             celebratedOnlineMatchesRef.current.add(`${room.createdAt}-${p.id}`)
+            sendRemotePushToFriend({
+              toCode: primaryFriend.code,
+              title: '💘 NỔ MATCH RỒI!!',
+              body: `Cả 2 đứa đều chốt "${p.name}" nè! Lên đồ đi ăn thôi~ 🍜`,
+            }).catch(() => undefined)
             onSelectResult(p, 'swipe')
             break
           }

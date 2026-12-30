@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
 import {
   ArrowLeft,
+  Bell,
+  BellRing,
   Camera,
   Check,
   Copy,
@@ -41,17 +43,25 @@ import {
   syncUserProfileToCloud,
 } from '../services/chatService'
 import { QrScannerModal } from './QrScannerModal'
+import {
+  enablePhoneNotifications,
+  getNotificationPermissionState,
+  isRemotePushConfigured,
+  PushConfig,
+} from '../services/pushService'
 
 interface ChatFriendsTabProps {
   myProfile: UserProfile
   friends: FriendContact[]
   incomingRequests: FriendRequest[]
   shareablePlaces: FoodPlace[]
+  pushConfig: PushConfig
   prefilledFriendCode?: string | null
   onClearPrefilledCode: () => void
   onUpdateProfile: (profile: UserProfile) => void
   onFirebaseConnected: () => void
   onMarkChatSeen: (roomId: string) => void
+  onOpenPushSettings: () => void
   onShowToast: (msg: string) => void
 }
 
@@ -70,13 +80,19 @@ export const ChatFriendsTab: React.FC<ChatFriendsTabProps> = ({
   friends,
   incomingRequests,
   shareablePlaces,
+  pushConfig,
   prefilledFriendCode,
   onClearPrefilledCode,
   onUpdateProfile,
   onFirebaseConnected,
   onMarkChatSeen,
+  onOpenPushSettings,
   onShowToast,
 }) => {
+  const [notifPerm, setNotifPerm] = useState<NotificationPermission | 'unsupported'>(() =>
+    getNotificationPermissionState()
+  )
+  const [enablingPush, setEnablingPush] = useState(false)
   const [isFirebaseReady, setIsFirebaseReady] = useState<boolean>(() => Boolean(getChatDatabase()))
   const [showFirebaseSetup, setShowFirebaseSetup] = useState(false)
   const [fbConfigText, setFbConfigText] = useState('')
@@ -579,8 +595,76 @@ export const ChatFriendsTab: React.FC<ChatFriendsTabProps> = ({
   }
 
   // ==================== FRIENDS & QR CODE HUB VIEW ====================
+  const remotePushReady = isRemotePushConfigured(pushConfig)
+
+  const handleEnablePhonePush = async () => {
+    setEnablingPush(true)
+    try {
+      const res = await enablePhoneNotifications(myProfile.code, pushConfig)
+      setNotifPerm(res.permission)
+      onShowToast(res.message)
+    } finally {
+      setEnablingPush(false)
+    }
+  }
+
   return (
     <div className="space-y-3.5">
+      {/* Phone Push Notification Activation Bar */}
+      <div className="glass-panel rounded-2xl p-3 flex items-center justify-between gap-2.5 border-rose-300/30">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div
+            className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+              notifPerm === 'granted' && remotePushReady
+                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
+                : 'bg-rose-500/20 text-rose-300 border border-rose-400/40'
+            }`}
+          >
+            {notifPerm === 'granted' ? (
+              <BellRing className="w-4 h-4" />
+            ) : (
+              <Bell className="w-4 h-4" />
+            )}
+          </div>
+          <div className="min-w-0">
+            <div className="text-xs font-extrabold text-[#FAF5FF] truncate">
+              {notifPerm === 'granted' && remotePushReady
+                ? 'Thông báo đẩy điện thoại: Đã bật'
+                : notifPerm === 'granted'
+                  ? 'Thông báo khi mở app: Đã bật'
+                  : 'Bật thông báo lên điện thoại'}
+            </div>
+            <div className="text-[10px] text-[#DFCEF0] leading-snug">
+              {notifPerm === 'granted' && remotePushReady
+                ? 'Báo tin nhắn & 🆘 Đói rồi kể cả khi tắt hẳn app!'
+                : notifPerm === 'granted'
+                  ? 'Gắn OneSignal + Worker trong Cài đặt để báo cả lúc khóa máy'
+                  : 'Nhận chuông & banner khi người yêu nhắn tin hoặc rủ đi ăn'}
+            </div>
+          </div>
+        </div>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {notifPerm !== 'granted' ? (
+            <button
+              type="button"
+              onClick={handleEnablePhonePush}
+              disabled={enablingPush}
+              className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-rose-500 to-purple-600 text-white text-[11px] font-extrabold cursor-pointer shadow-sm disabled:opacity-50"
+            >
+              {enablingPush ? 'Đang bật...' : 'Bật ngay'}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onOpenPushSettings}
+              className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-purple-300/25 text-[10px] font-extrabold text-pink-200 cursor-pointer"
+            >
+              {remotePushReady ? 'Kiểm tra' : 'Cài Push'}
+            </button>
+          )}
+        </div>
+      </div>
+
       {/* My Profile & Friend Code Card */}
       <div className="glass-panel rounded-3xl p-4 space-y-3">
         <div className="flex items-center justify-between gap-3">

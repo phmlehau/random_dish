@@ -1,12 +1,15 @@
-import React, { useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import {
   Ban,
+  Bell,
+  BellRing,
   Download,
   Heart,
   ImagePlus,
   Palette,
   Plus,
   RotateCcw,
+  Send,
   Settings,
   ShieldAlert,
   Sparkles,
@@ -14,6 +17,14 @@ import {
   X,
 } from 'lucide-react'
 import { DISLIKE_PRESETS } from '../services/coupleSyncService'
+import {
+  enablePhoneNotifications,
+  getNotificationPermissionState,
+  isRemotePushConfigured,
+  PushConfig,
+  sendRemotePushToFriend,
+  showLocalPhoneNotification,
+} from '../services/pushService'
 
 export interface WallpaperConfig {
   imageUrl: string | null
@@ -31,7 +42,10 @@ export interface WallpaperConfig {
 
 interface WallpaperModalProps {
   isOpen: boolean
+  initialSection?: 'appearance' | 'general'
   config: WallpaperConfig
+  myCode: string
+  pushConfig: PushConfig
   avoidRecentEnabled: boolean
   includeFavoritesInPool: boolean
   maxVetoes: number
@@ -41,6 +55,8 @@ interface WallpaperModalProps {
   anniversaryDate: string
   dislikedPresetIds: string[]
   customDislikes: string[]
+  onSavePushConfig: (next: PushConfig) => Promise<void>
+  onShowToast: (msg: string) => void
   onChangeAnniversaryDate: (date: string) => void
   onToggleDislikePreset: (id: string) => void
   onAddCustomDislike: (kw: string) => void
@@ -83,7 +99,10 @@ export function isLightHexColor(hex: string): boolean {
 
 export const WallpaperModal: React.FC<WallpaperModalProps> = ({
   isOpen,
+  initialSection = 'appearance',
   config,
+  myCode,
+  pushConfig,
   avoidRecentEnabled,
   includeFavoritesInPool,
   maxVetoes,
@@ -93,6 +112,8 @@ export const WallpaperModal: React.FC<WallpaperModalProps> = ({
   anniversaryDate,
   dislikedPresetIds,
   customDislikes,
+  onSavePushConfig,
+  onShowToast,
   onChangeAnniversaryDate,
   onToggleDislikePreset,
   onAddCustomDislike,
@@ -107,8 +128,24 @@ export const WallpaperModal: React.FC<WallpaperModalProps> = ({
   onRestoreHiddenPlaces,
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null)
-  const [section, setSection] = useState<'appearance' | 'general'>('appearance')
+  const [section, setSection] = useState<'appearance' | 'general'>(initialSection)
   const [dislikeInput, setDislikeInput] = useState('')
+  const [oneSignalDraft, setOneSignalDraft] = useState(pushConfig.oneSignalAppId)
+  const [workerDraft, setWorkerDraft] = useState(pushConfig.pushWorkerUrl)
+  const [notifPerm, setNotifPerm] = useState<NotificationPermission | 'unsupported'>(() =>
+    getNotificationPermissionState()
+  )
+  const [savingPush, setSavingPush] = useState(false)
+  const [testingPush, setTestingPush] = useState(false)
+
+  useEffect(() => {
+    if (isOpen) {
+      setSection(initialSection)
+      setOneSignalDraft(pushConfig.oneSignalAppId)
+      setWorkerDraft(pushConfig.pushWorkerUrl)
+      setNotifPerm(getNotificationPermissionState())
+    }
+  }, [isOpen, initialSection, pushConfig.oneSignalAppId, pushConfig.pushWorkerUrl])
 
   if (!isOpen) return null
 
@@ -554,6 +591,130 @@ export const WallpaperModal: React.FC<WallpaperModalProps> = ({
                     Cài đặt ứng dụng ngay
                   </button>
                 )}
+              </div>
+
+              {/* Phone Push Notification Settings (OneSignal + Cloudflare Worker) */}
+              <div className="bg-black/30 rounded-2xl border border-emerald-400/30 p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-xs font-extrabold text-[#FAF5FF] flex items-center gap-1.5">
+                    {notifPerm === 'granted' ? (
+                      <BellRing className="w-3.5 h-3.5 text-emerald-400" />
+                    ) : (
+                      <Bell className="w-3.5 h-3.5 text-rose-400" />
+                    )}
+                    Thông báo đẩy điện thoại (kể cả tắt app)
+                  </div>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                      notifPerm === 'granted' && isRemotePushConfigured(pushConfig)
+                        ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/40'
+                        : notifPerm === 'granted'
+                          ? 'bg-amber-500/20 text-amber-200 border border-amber-400/40'
+                          : 'bg-white/10 text-[#C4B4D6]'
+                    }`}
+                  >
+                    {notifPerm === 'granted' && isRemotePushConfigured(pushConfig)
+                      ? 'Push 24/7'
+                      : notifPerm === 'granted'
+                        ? 'Trong app'
+                        : 'Chưa bật'}
+                  </span>
+                </div>
+
+                <p className="text-[11px] text-[#DFCEF0] leading-snug">
+                  Bấm <b>Bật quyền thông báo</b> trên cả 2 máy. Dán thêm <b>OneSignal App ID</b> &amp;{' '}
+                  <b>Link Cloudflare Worker</b> 1 lần (tự đồng bộ sang máy người yêu) để nhận thông báo như Zalo kể cả lúc khóa máy!
+                </p>
+
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const res = await enablePhoneNotifications(myCode, {
+                      oneSignalAppId: oneSignalDraft.trim(),
+                      pushWorkerUrl: workerDraft.trim(),
+                    })
+                    setNotifPerm(res.permission)
+                    onShowToast(res.message)
+                  }}
+                  className="w-full py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer shadow-sm"
+                >
+                  <BellRing className="w-3.5 h-3.5" />
+                  {notifPerm === 'granted'
+                    ? `Đã bật quyền thông báo (Mã: ${myCode})`
+                    : 'Bật quyền thông báo trên máy này'}
+                </button>
+
+                <div className="space-y-1.5 pt-1">
+                  <input
+                    type="text"
+                    value={oneSignalDraft}
+                    onChange={(e) => setOneSignalDraft(e.target.value)}
+                    placeholder="OneSignal App ID (VD: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx)"
+                    className="w-full px-2.5 py-1.5 text-[11px] font-mono bg-black/45 border border-purple-300/25 rounded-xl text-white placeholder:text-[#8E7CA8] focus:outline-none focus:border-emerald-400"
+                  />
+                  <input
+                    type="url"
+                    value={workerDraft}
+                    onChange={(e) => setWorkerDraft(e.target.value)}
+                    placeholder="Link Cloudflare Worker (VD: https://chon-mon-push.ten.workers.dev)"
+                    className="w-full px-2.5 py-1.5 text-[11px] font-mono bg-black/45 border border-purple-300/25 rounded-xl text-white placeholder:text-[#8E7CA8] focus:outline-none focus:border-emerald-400"
+                  />
+                  <div className="flex gap-1.5">
+                    <button
+                      type="button"
+                      disabled={savingPush}
+                      onClick={async () => {
+                        setSavingPush(true)
+                        try {
+                          await onSavePushConfig({
+                            oneSignalAppId: oneSignalDraft.trim(),
+                            pushWorkerUrl: workerDraft.trim(),
+                          })
+                          onShowToast('✅ Đã lưu & đồng bộ cấu hình Push cho cả 2 máy!')
+                        } finally {
+                          setSavingPush(false)
+                        }
+                      }}
+                      className="flex-1 py-1.5 rounded-xl bg-rose-500/25 hover:bg-rose-500/35 border border-rose-400/40 text-rose-100 text-[11px] font-extrabold cursor-pointer disabled:opacity-50"
+                    >
+                      {savingPush ? 'Đang lưu...' : 'Lưu & Đồng bộ 2 máy'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={testingPush}
+                      onClick={async () => {
+                        setTestingPush(true)
+                        try {
+                          if (workerDraft.trim() && oneSignalDraft.trim()) {
+                            const r = await sendRemotePushToFriend({
+                              toCode: myCode,
+                              title: '🐾 Test Push thành công!',
+                              body: 'Thông báo đẩy từ Chọn món ăn nào đã chạy ngon lành~ 🍜',
+                            })
+                            if (r.ok) {
+                              onShowToast('🚀 Đã gửi thử Push qua OneSignal! Kiểm tra thanh thông báo nhé!')
+                            } else {
+                              onShowToast(`⚠️ Chưa gửi được Push: ${r.error || 'Kiểm tra lại Worker'}`)
+                            }
+                          } else {
+                            await showLocalPhoneNotification({
+                              title: '🐾 Test thông báo thành công!',
+                              body: 'Chuông & banner thông báo điện thoại đã sẵn sàng~ 🍜',
+                              tag: 'test-local',
+                            })
+                            onShowToast('🔔 Đã bắn thử thông báo cục bộ lên máy!')
+                          }
+                        } finally {
+                          setTestingPush(false)
+                        }
+                      }}
+                      className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                    >
+                      <Send className="w-3 h-3" />
+                      Test
+                    </button>
+                  </div>
+                </div>
               </div>
 
               {/* Love Day Counter (Anniversary Date) — Ngày / Tháng / Năm */}
