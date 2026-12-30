@@ -26,6 +26,7 @@ import { FUNNY_VETO_LINES, getSeedPlacesForArea, PRESET_AREAS } from './data/cur
 import { HEADER_STICKER_CYCLE } from './data/stickerPack'
 import {
   fetchNearbyPlacesOverpass,
+  getHighAccuracyGpsPosition,
   needsExactAddressResolution,
   reverseGeocodeExactAddress,
   reverseGeocodeNominatim,
@@ -536,33 +537,43 @@ export function App() {
 
   const vetoesRemaining = Math.max(0, maxVetoes - vetoesUsed)
 
-  const handleQuickHeaderGps = useCallback(() => {
+  const handleQuickHeaderGps = useCallback(async () => {
     if (!navigator.geolocation) {
       showToast('Trình duyệt không hỗ trợ định vị GPS — bấm vào ô địa chỉ để nhập số nhà nhé!')
       return
     }
     setIsLocatingHeader(true)
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        const lat = pos.coords.latitude
-        const lng = pos.coords.longitude
-        const geo = await reverseGeocodeNominatim(lat, lng)
-        setSelectedArea((prev) => ({
-          lat,
-          lng,
-          radiusMeters: prev.radiusMeters,
-          name: geo.name,
-          shortName: geo.shortName,
-        }))
-        setIsLocatingHeader(false)
-        showToast(`📍 Đã định vị chính xác: ${geo.name}`)
-      },
-      () => {
-        setIsLocatingHeader(false)
-        showToast('Chưa lấy được GPS (hãy cấp quyền vị trí hoặc bấm vào ô địa chỉ để gõ số nhà!)')
-      },
-      { enableHighAccuracy: true, timeout: 10000 }
-    )
+    showToast('📡 Đang khóa GPS chuẩn từng mét (~3 giây)...')
+    try {
+      const fix = await getHighAccuracyGpsPosition()
+      const geo = await reverseGeocodeNominatim(fix.lat, fix.lng)
+      setSelectedArea((prev) => ({
+        lat: fix.lat,
+        lng: fix.lng,
+        radiusMeters: prev.radiusMeters,
+        name: geo.name,
+        shortName: geo.shortName,
+      }))
+      setIsLocatingHeader(false)
+      if (fix.isCoarse) {
+        const distLabel =
+          fix.accuracyMeters >= 1000
+            ? `${(fix.accuracyMeters / 1000).toFixed(1)} km`
+            : `${fix.accuracyMeters} m`
+        showToast(
+          `⚠️ Sai số GPS ~${distLabel} (định vị qua Wi-Fi/PC) — kéo ghim trên bản đồ cho chuẩn nhé!`
+        )
+        setIsMapModalOpen(true)
+      } else {
+        showToast(`🎯 Đã định vị chuẩn (±${fix.accuracyMeters} m): ${geo.name}`)
+      }
+    } catch (err: any) {
+      setIsLocatingHeader(false)
+      showToast(
+        err?.message ||
+          'Chưa lấy được GPS (hãy cấp quyền vị trí hoặc bấm vào ô địa chỉ để gõ số nhà!)'
+      )
+    }
   }, [showToast])
 
   const handleEnsureExactAddress = useCallback(async (place: FoodPlace) => {

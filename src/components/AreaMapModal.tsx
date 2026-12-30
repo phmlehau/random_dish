@@ -19,6 +19,7 @@ import {
   AreaSearchResult,
   buildGoogleMapsSearchUrl,
   formatDistance,
+  getHighAccuracyGpsPosition,
   reverseGeocodeNominatim,
   searchAreaNominatim,
 } from '../services/mapService'
@@ -55,6 +56,8 @@ export const AreaMapModal: React.FC<AreaMapModalProps> = ({
   const [searchResults, setSearchResults] = useState<AreaSearchResult[]>([])
   const [isSearching, setIsSearching] = useState(false)
   const [isLocating, setIsLocating] = useState(false)
+  const [gpsStatusText, setGpsStatusText] = useState<string | null>(null)
+  const [gpsAccuracyMeters, setGpsAccuracyMeters] = useState<number | null>(null)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const [draftArea, setDraftArea] = useState<SelectedArea>(selectedArea)
 
@@ -62,6 +65,7 @@ export const AreaMapModal: React.FC<AreaMapModalProps> = ({
   const mapInstanceRef = useRef<L.Map | null>(null)
   const centerMarkerRef = useRef<L.Marker | null>(null)
   const radiusCircleRef = useRef<L.Circle | null>(null)
+  const gpsAccuracyCircleRef = useRef<L.Circle | null>(null)
   const placeMarkersRef = useRef<L.LayerGroup | null>(null)
 
   useEffect(() => {
@@ -154,6 +158,10 @@ export const AreaMapModal: React.FC<AreaMapModalProps> = ({
 
     if (centerMarkerRef.current) centerMarkerRef.current.remove()
     if (radiusCircleRef.current) radiusCircleRef.current.remove()
+    if (gpsAccuracyCircleRef.current) {
+      gpsAccuracyCircleRef.current.remove()
+      gpsAccuracyCircleRef.current = null
+    }
 
     radiusCircleRef.current = L.circle([draftArea.lat, draftArea.lng], {
       radius: draftArea.radiusMeters,
@@ -163,6 +171,16 @@ export const AreaMapModal: React.FC<AreaMapModalProps> = ({
       weight: 2,
       dashArray: '6 4',
     }).addTo(map)
+
+    if (gpsAccuracyMeters && gpsAccuracyMeters > 10 && gpsAccuracyMeters <= 3000) {
+      gpsAccuracyCircleRef.current = L.circle([draftArea.lat, draftArea.lng], {
+        radius: gpsAccuracyMeters,
+        color: '#38BDF8',
+        fillColor: '#38BDF8',
+        fillOpacity: 0.12,
+        weight: 1.5,
+      }).addTo(map)
+    }
 
     const homeIcon = L.divIcon({
       className: 'custom-home-pin',
@@ -201,7 +219,7 @@ export const AreaMapModal: React.FC<AreaMapModalProps> = ({
 
     const zoom = draftArea.radiusMeters <= 1000 ? 15 : draftArea.radiusMeters <= 2500 ? 14 : 13
     map.setView([draftArea.lat, draftArea.lng], zoom, { animate: true })
-  }, [draftArea.lat, draftArea.lng, draftArea.radiusMeters])
+  }, [draftArea.lat, draftArea.lng, draftArea.radiusMeters, gpsAccuracyMeters])
 
   useEffect(() => {
     const group = placeMarkersRef.current
@@ -250,35 +268,46 @@ export const AreaMapModal: React.FC<AreaMapModalProps> = ({
     }
   }
 
-  const handleUseGps = () => {
+  const handleUseGps = async () => {
     if (!navigator.geolocation) {
       setErrorMsg('Trình duyệt không hỗ trợ GPS.')
       return
     }
     setIsLocating(true)
     setErrorMsg(null)
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        const lat = pos.coords.latitude
-        const lng = pos.coords.longitude
-        const geo = await reverseGeocodeNominatim(lat, lng)
-        const next: SelectedArea = {
-          lat,
-          lng,
-          radiusMeters: draftArea.radiusMeters,
-          name: geo.name,
-          shortName: geo.shortName,
-        }
-        setDraftArea(next)
+    setGpsStatusText('📡 Đang khóa vệ tinh GPS chuẩn từng mét (~3 giây)...')
+    try {
+      const fix = await getHighAccuracyGpsPosition((acc) => {
+        setGpsStatusText(`📡 Đang tinh chỉnh GPS (sai số ±${acc} m)...`)
+      })
+      setGpsAccuracyMeters(fix.accuracyMeters)
+      const geo = await reverseGeocodeNominatim(fix.lat, fix.lng)
+      const next: SelectedArea = {
+        lat: fix.lat,
+        lng: fix.lng,
+        radiusMeters: draftArea.radiusMeters,
+        name: geo.name,
+        shortName: geo.shortName,
+      }
+      setDraftArea(next)
+
+      if (fix.isCoarse) {
+        setGpsStatusText(
+          `⚠️ Sai số GPS ~${fix.accuracyMeters >= 1000 ? `${(fix.accuracyMeters / 1000).toFixed(1)} km` : `${fix.accuracyMeters} m`} (định vị qua Wi-Fi/máy tính). Hãy kéo ghim 📍 trên bản đồ về đúng nhà bạn rồi bấm Xác nhận!`
+        )
+      } else {
+        setGpsStatusText(`🎯 Đã khóa GPS chuẩn (±${fix.accuracyMeters} m): ${geo.name}`)
         onSelectArea(next)
-        setIsLocating(false)
-      },
-      () => {
-        setErrorMsg('Không lấy được vị trí GPS (hãy cấp quyền vị trí hoặc gõ địa chỉ nhà bạn nhé).')
-        setIsLocating(false)
-      },
-      { enableHighAccuracy: true, timeout: 10000 }
-    )
+      }
+    } catch (err: any) {
+      setGpsStatusText(null)
+      setErrorMsg(
+        err?.message ||
+          'Không lấy được vị trí GPS (hãy cấp quyền vị trí hoặc gõ địa chỉ nhà bạn nhé).'
+      )
+    } finally {
+      setIsLocating(false)
+    }
   }
 
   const handleApplyArea = () => {
@@ -369,6 +398,20 @@ export const AreaMapModal: React.FC<AreaMapModalProps> = ({
           {errorMsg && (
             <div className="text-xs text-rose-200 bg-rose-500/20 border border-rose-400/35 rounded-xl px-3 py-2">
               {errorMsg}
+            </div>
+          )}
+
+          {gpsStatusText && (
+            <div
+              className={`text-xs rounded-xl px-3 py-2 font-semibold border ${
+                gpsStatusText.startsWith('⚠️')
+                  ? 'bg-amber-500/20 border-amber-400/40 text-amber-100'
+                  : gpsStatusText.startsWith('🎯')
+                    ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-100'
+                    : 'bg-sky-500/20 border-sky-400/35 text-sky-100 animate-pulse'
+              }`}
+            >
+              {gpsStatusText}
             </div>
           )}
 

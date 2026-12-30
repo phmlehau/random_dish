@@ -29,6 +29,108 @@ export function formatDistance(distanceKm?: number): string | null {
   return `${distanceKm.toFixed(1)} km`
 }
 
+export interface GpsFixResult {
+  lat: number
+  lng: number
+  accuracyMeters: number
+  isCoarse: boolean
+}
+
+/**
+ * High-accuracy GPS lock using watchPosition:
+ * - Forces fresh coordinates (maximumAge: 0, no stale cached cell-tower fix)
+ * - Refines for up to 4.5s and locks IMMEDIATELY once accuracy <= 35m
+ * - Always picks the reading with the smallest accuracy radius
+ */
+export function getHighAccuracyGpsPosition(
+  onProgress?: (accuracyMeters: number) => void
+): Promise<GpsFixResult> {
+  return new Promise((resolve, reject) => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      reject(new Error('Trình duyệt không hỗ trợ định vị GPS'))
+      return
+    }
+
+    let bestPos: GeolocationPosition | null = null
+    let finished = false
+    let watchId: number | null = null
+
+    const finalize = (err?: GeolocationPositionError) => {
+      if (finished) return
+      finished = true
+      if (watchId !== null) {
+        try {
+          navigator.geolocation.clearWatch(watchId)
+        } catch {
+          // ignore
+        }
+      }
+      clearTimeout(refineTimer)
+      clearTimeout(hardTimer)
+
+      if (bestPos) {
+        const acc = Math.round(bestPos.coords.accuracy || 999)
+        resolve({
+          lat: bestPos.coords.latitude,
+          lng: bestPos.coords.longitude,
+          accuracyMeters: acc,
+          isCoarse: acc > 250,
+        })
+      } else {
+        const msg =
+          err?.code === 1
+            ? 'Bạn chưa cấp quyền Vị trí cho trang web này!'
+            : 'Không lấy được tín hiệu GPS — hãy bật Vị trí (GPS) trên máy hoặc nhập địa chỉ thủ công nhé!'
+        reject(new Error(msg))
+      }
+    }
+
+    // Once we have at least 1 reading, wait up to 4.5s for GPS satellites to sharpen it
+    let refineTimer: ReturnType<typeof setTimeout> = setTimeout(() => {
+      if (bestPos) finalize()
+    }, 4500)
+
+    // Absolute hard timeout if device never yields any position
+    const hardTimer = setTimeout(() => {
+      finalize()
+    }, 11000)
+
+    watchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        const acc = pos.coords.accuracy || 9999
+        if (!bestPos || acc < (bestPos.coords.accuracy || 9999)) {
+          bestPos = pos
+          onProgress?.(Math.round(acc))
+        }
+
+        // Lock immediately once GPS is pinpoint accurate (<= 35m)!
+        if (acc <= 35) {
+          finalize()
+          return
+        }
+
+        // Start a shorter 3.2s refinement window from the first fix
+        if (bestPos === pos) {
+          clearTimeout(refineTimer)
+          refineTimer = setTimeout(() => finalize(), 3200)
+        }
+      },
+      (err) => {
+        if (bestPos) {
+          finalize()
+        } else {
+          finalize(err)
+        }
+      },
+      {
+        enableHighAccuracy: true,
+        maximumAge: 0,
+        timeout: 10000,
+      }
+    )
+  })
+}
+
 export function formatVietnameseAddress(addr: Record<string, string> | undefined, fallback = ''): {
   fullAddress: string
   shortAddress: string
@@ -40,7 +142,8 @@ export function formatVietnameseAddress(addr: Record<string, string> | undefined
   const house = addr.house_number || ''
   const road = addr.road || addr.pedestrian || addr.footway || addr.residential || ''
   const streetLine = [house, road].filter(Boolean).join(' ').trim()
-  const ward = addr.quarter || addr.suburb || addr.neighbourhood || addr.village || addr.hamlet || ''
+  // Prefer true Ward (Phường/Xã in suburb) over noisy Quarter ("Khu phố X")
+  const ward = addr.suburb || addr.village || addr.neighbourhood || addr.quarter || addr.hamlet || ''
   const district = addr.city_district || addr.district || addr.county || addr.town || ''
   const city = addr.city || addr.state || ''
 
@@ -416,6 +519,45 @@ export async function searchAreaNominatim(query: string): Promise<AreaSearchResu
 }
 
 export async function reverseGeocodeNominatim(lat: number, lng: number): Promise<{ name: string; shortName: string }> {
+  // Primary: Nominatim zoom=18 with Vietnamese locale (most accurate street + Phường + Quận in VN!)
+  const fetchNomRev = async () => {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 4200)
+    try {
+      const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&accept-language=vi&addressdetails=1`
+      const res = await fetch(url, { headers: { Accept: 'application/json' }, signal: controller.signal })
+      if (!res.ok) throw new Error('reverse failed')
+      const data = await res.json()
+      const { fullAddress, shortAddress } = formatVietnameseAddress(data.address, data.display_name)
+      if (!fullAddress) throw new Error('empty')
+      return { name: fullAddress, shortName: shortAddress || fullAddress }
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+
+  // Fallback 1: BigDataCloud Free Reverse Geocode (very accurate VN Phường/Quận/Thành phố)
+  const fetchBigDataCloudRev = async () => {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 3200)
+    try {
+      const url = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=vi`
+      const res = await fetch(url, { signal: controller.signal })
+      if (!res.ok) throw new Error('bdc fail')
+      const data = await res.json()
+      const parts = [data.locality, data.city || data.principalSubdivision].filter(Boolean)
+      const unique = parts.filter(
+        (v: string, i: number) => i === 0 || v.toLowerCase() !== parts[i - 1].toLowerCase()
+      )
+      const name = unique.join(', ')
+      if (!name) throw new Error('bdc empty')
+      return { name, shortName: name }
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+
+  // Fallback 2: Photon
   const fetchPhotonRev = async () => {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), 3000)
@@ -440,28 +582,17 @@ export async function reverseGeocodeNominatim(lat: number, lng: number): Promise
     }
   }
 
-  const fetchNomRev = async () => {
-    const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), 4500)
-    try {
-      const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&accept-language=vi&addressdetails=1`
-      const res = await fetch(url, { headers: { Accept: 'application/json' }, signal: controller.signal })
-      if (!res.ok) throw new Error('reverse failed')
-      const data = await res.json()
-      const { fullAddress, shortAddress } = formatVietnameseAddress(data.address, data.display_name)
-      if (!fullAddress) throw new Error('empty')
-      return { name: fullAddress, shortName: shortAddress || fullAddress }
-    } finally {
-      clearTimeout(timer)
-    }
-  }
-
+  // Always prefer Nominatim first so Photon never overrides accurate VN street/ward names
   try {
-    return await Promise.any([fetchNomRev(), fetchPhotonRev()])
+    return await fetchNomRev()
   } catch {
-    return {
-      name: `Tọa độ (${lat.toFixed(5)}, ${lng.toFixed(5)})`,
-      shortName: `Vị trí (${lat.toFixed(4)}, ${lng.toFixed(4)})`,
+    try {
+      return await Promise.any([fetchBigDataCloudRev(), fetchPhotonRev()])
+    } catch {
+      return {
+        name: `Tọa độ (${lat.toFixed(5)}, ${lng.toFixed(5)})`,
+        shortName: `Vị trí (${lat.toFixed(4)}, ${lng.toFixed(4)})`,
+      }
     }
   }
 }
